@@ -7,7 +7,7 @@ type TableSortableContextProps<TData> = {
   children: ReactNode;
 };
 
-const TableSortableContext = <TData extends RowData>({ table, children }: TableSortableContextProps<TData>) => (
+export const TableSortableContext = <TData extends RowData>({ table, children }: TableSortableContextProps<TData>) => (
   <SortableContext items={table.getState().columnOrder} strategy={horizontalListSortingStrategy}>
     {children}
   </SortableContext>

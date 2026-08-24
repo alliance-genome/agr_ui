@@ -19,7 +19,7 @@ import { type DeepKeysMaxDepth, type TypeByPath } from '../types';
  * @beta
  */
 
-//TODO: better typescript types (see ChildPath stuff in new interactive tables) need to combine with indexing, ND arrays
+//TODO: better TypeScript types (see ChildPath stuff in new interactive tables) need to combine with indexing, ND arrays
 
 export const getByPath = <
   Type extends any,

@@ -6,7 +6,7 @@ type DropdownCheckboxFilterProps<TData extends RowData> = {
   filterValues: string[];
 };
 
-const DropdownCheckboxFilter = <TData extends RowData>({
+export const DropdownCheckboxFilter = <TData extends RowData>({
   column,
   filterValues,
 }: DropdownCheckboxFilterProps<TData>) => {

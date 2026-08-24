@@ -4,7 +4,9 @@ type PaginationCountAndDropdownProps<TData extends RowData> = {
   table: Table<TData>;
 };
 
-const PaginationCountAndDropdown = <TData extends RowData>({ table }: PaginationCountAndDropdownProps<TData>) => {
+export const PaginationCountAndDropdown = <TData extends RowData>({
+  table,
+}: PaginationCountAndDropdownProps<TData>) => {
   const { pageIndex, pageSize } = table.getState().pagination;
   const firstVisibleRowTotalIndex = pageIndex * pageSize + 1;
   const lastVisibleRowTotalIndex = Math.min(firstVisibleRowTotalIndex + pageSize - 1, table.getRowCount());

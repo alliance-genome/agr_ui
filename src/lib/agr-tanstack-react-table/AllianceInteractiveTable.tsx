@@ -1,16 +1,12 @@
-import React, { type ReactNode, use, useCallback, useEffect, useState } from 'react';
-import {
-  type Cell,
-  type Column,
-  type ColumnDef,
-  getExpandedRowModel,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  type RowData,
+import { type ReactNode, useCallback, useState, Fragment } from 'react';
+
+import type {
+  Cell,
+  ColumnDef,
+  RowData,
 } from '@tanstack/react-table';
-import { useChildRowEnabledReactTable } from './getChildRowEnabledCoreRowModel';
-import useAllianceInteractiveTableSettings from './hooks/useAllianceInteractiveTableSettings.ts';
+import type { DefinedInitialDataOptions } from '@tanstack/react-query';
+
 import {
   DndContext,
   KeyboardSensor,
@@ -24,23 +20,26 @@ import {
 } from '@dnd-kit/core';
 import { restrictToHorizontalAxis } from '@dnd-kit/modifiers';
 import { arrayMove, SortableContext, horizontalListSortingStrategy } from '@dnd-kit/sortable';
-import './allianceInteractiveTable.scss';
+
 import classNames from 'classnames';
-import DropdownButton from './components/DropdownButton';
-import { type ChildRowEnabledRow } from './types';
-import CaretLeftIcon from './icons/CaretLeftIcon';
-import CaretRightIcon from './icons/CaretRightIcon';
-import TableSortableContext from './components/TableSortableContext.tsx';
-import TableHeader from './components/TableHeader.tsx';
-import TableCell from './components/TableCell.tsx';
+
+import NoData from '../../components/noData';
 import DownloadButton from '../../components/dataTable/downloadButton';
 import { DOWNLOAD_BUTTON_THRESHOLD } from '../../constants';
-import { type DefinedInitialDataOptions, keepPreviousData, useQuery } from '@tanstack/react-query';
-import fetchData from '../fetchData';
-import PaginationCountAndDropdown from '@agr-tanstack-react-table/components/PaginationCountAndDropdown.tsx';
-import PageSelector from '@agr-tanstack-react-table/components/PageSelector.tsx';
-import { sectionAnchor } from '../../containers/allelePage/AlleleMolecularConsequences';
-import NoData from '../../components/noData';
+
+import {
+  PageSelector,
+  PaginationCountAndDropdown,
+  TableCell,
+  TableHeader,
+  TableSortableContext,
+  DropdownButton,
+} from '@agr-tanstack-react-table/components';
+import { useAllianceTable } from '@agr-tanstack-react-table/hooks';
+import { getDisplayName } from '@agr-tanstack-react-table/helpers';
+import { CaretLeftIcon, CaretRightIcon } from '@agr-tanstack-react-table/icons';
+import type { ChildRowEnabledRow } from '@agr-tanstack-react-table/types';
+import './allianceInteractiveTable.scss';
 
 export type InteractiveTableQueryProps = {
   baseUrl: string;
@@ -53,134 +52,58 @@ export type InteractiveTableQueryProps = {
   fetchTimeout?: number;
 };
 
-type InteractiveTableProps<DataType> = {
+export type InteractiveTableProps<DataType> = {
   id: string;
   columns: ColumnDef<DataType, unknown>[];
   data: DataType[];
   totalText?: string;
+  noDataMessage?: string;
   fullWidth?: boolean;
-  showColumnLines?: boolean;
-  showHiddenColumnText?: boolean;
+  sortable?: boolean;
+  useColumnLines?: boolean;
+  useHiddenColumnText?: boolean;
   useHorizontalScrollArrows?: boolean;
   useResetButton?: boolean;
   useColumnVisibility?: boolean;
   useLocalStorageForTableState?: boolean;
   useHeaderSorting?: boolean;
-  ExpandedRowComponent?: ({ rowData }: { rowData: DataType }) => React.ReactNode;
+  ExpandedRowComponent?: ({ rowData }: { rowData: DataType }) => ReactNode;
   download?: {
     url?: string;
     method?: string;
     body?: any;
   };
   query?: InteractiveTableQueryProps;
-  sortable?: boolean;
-  noDataMessage?: string;
 };
 
-type MultiTextInputFilterValue = {
-  pills: string[];
-  inputText: string;
-};
-
-export const getDisplayName = <TData,>(column: Column<TData>) => {
-  if (column.columnDef.meta?.displayName) return column.columnDef.meta.displayName;
-  if (typeof column.columnDef.header === 'string') return column.columnDef.header;
-  return column.id;
-};
-
-const AllianceInteractiveTable = <TData extends RowData>({
-  id,
-  columns,
-  data,
-  totalText = 'total',
-  fullWidth = false,
-  showColumnLines = false,
-  showHiddenColumnText = false,
-  useResetButton = false,
-  useHorizontalScrollArrows = false,
-  useColumnVisibility = false,
-  useLocalStorageForTableState = false,
-  useHeaderSorting = false,
-  ExpandedRowComponent,
-  download,
-  query: queryProps,
-  sortable = false,
-  noDataMessage = 'No data available',
-}: InteractiveTableProps<TData>): ReactNode => {
-  const [queryKeys, setQueryKeys] = useState<unknown[]>([]);
-  const [queryParams, setQueryParams] = useState('');
-
-  const useFrontendLogic = queryProps === undefined;
-
-  const query = useQuery({
-    enabled: !useFrontendLogic,
-    queryKey: [queryProps?.baseUrl, ...queryKeys],
-    queryFn: () => fetchData(queryProps?.baseUrl + queryParams, queryProps?.fetchOptions, queryProps?.fetchTimeout),
-    placeholderData: keepPreviousData,
-    ...(queryProps?.config ? queryProps.config : {}),
-  });
-
-  const table = useChildRowEnabledReactTable({
-    columns,
-    data: useFrontendLogic ? data : ((query.data as { results: TData[] })?.results ?? []),
-    ...(!useFrontendLogic
-      ? {
-          rowCount: (query.data as { total: number })?.total,
-          manualPagination: true,
-          manualSort: true,
-          manualFiltering: true,
-        }
-      : {}),
-    getSortedRowModel: getSortedRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getRowCanExpand: (_) => true,
-    getExpandedRowModel: getExpandedRowModel(),
-    enableSorting: sortable,
-    defaultColumn: {
-      enableSorting: false,
-      filterFn: (row, columnId, filterValue) => {
-        filterValue = filterValue as MultiTextInputFilterValue;
-        const values = [...filterValue.pills, ...(filterValue.inputText === '' ? [] : [filterValue.inputText])];
-
-        for (let i = 0; i < values.length; i++) {
-          if (!((row.getValue(columnId) || '') as string).toLowerCase().includes(values[i].toLowerCase())) {
-            return false;
-          }
-        }
-        return true;
-      },
-    },
-  });
-
-
-  const initialSettings = {
-    columnOrder: table.getAllLeafColumns().map((c) => c.id),
-    columnVisibility: Object.fromEntries(
-      table
-        .getAllFlatColumns()
-        .map((column) => [
-          column.id,
-          useColumnVisibility
-            ? column.columnDef.meta?.defaultVisibility
-              ? column.columnDef.meta.defaultVisibility === 'visible'
-              : true
-            : true,
-        ])
-    ),
-  };
-
-  useAllianceInteractiveTableSettings(
+const AllianceInteractiveTable = <TData extends RowData>(props: InteractiveTableProps<TData>): ReactNode => {
+  const {
     id,
-    table,
-    initialSettings,
-    useLocalStorageForTableState,
-    setQueryKeys,
-    setQueryParams
-  );
+    fullWidth = false,
+    useColumnLines = false,
+    useHiddenColumnText = false,
+    useResetButton = false,
+    useHorizontalScrollArrows = false,
+    useHeaderSorting = false,
+    useColumnVisibility = false,
+    ExpandedRowComponent,
+    download,
+    noDataMessage = 'No data available',
+  } = props;
 
+  const { table, query, queryParams, useFrontendLogic } = useAllianceTable(props);
   const [horizontalScrollEnabled, setHorizontalScrollEnabled] = useState(false);
   const [tableContainerElement, setTableContainerElement] = useState<HTMLDivElement | null>(null);
+  const sensors = useSensors(
+    useSensor(MouseSensor, {}),
+    useSensor(TouchSensor, {}),
+    useSensor(KeyboardSensor, {}),
+    useSensor(PointerSensor, {
+      activationConstraint: {
+        distance: 0.5,
+      },
+    })
+  );
 
   const tableWrapperRef = useCallback((container: HTMLDivElement) => {
     if (!container) return;
@@ -209,6 +132,12 @@ const AllianceInteractiveTable = <TData extends RowData>({
     container.addEventListener('scroll', onScroll);
   }, []);
 
+  if (JSON.stringify(table.getState()) === '{}') return null;
+
+  if ((useFrontendLogic || !query.isFetching) && table.getRowCount() === 0) {
+    return <NoData>{noDataMessage}</NoData>;
+  }
+
   const onHorizontalScroll = (direction: 'left' | 'right') => {
     if (!tableContainerElement) return;
 
@@ -223,27 +152,8 @@ const AllianceInteractiveTable = <TData extends RowData>({
     }
   };
 
-  const sensors = useSensors(
-    useSensor(MouseSensor, {}),
-    useSensor(TouchSensor, {}),
-    useSensor(KeyboardSensor, {}),
-    useSensor(PointerSensor, {
-      activationConstraint: {
-        distance: 0.5,
-      },
-    })
-  );
-
-  useEffect(() => console.log('STATE', table.getState()), [table]);
-
-  if (JSON.stringify(table.getState()) === '{}') return null;
-
-  if ((useFrontendLogic || !query.isFetching) && table.getRowCount() === 0) {
-    return <NoData>{noDataMessage}</NoData>;
-  }
-
   // reorder columns after drag & drop
-  function handleDragEnd(event: DragEndEvent) {
+  const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
     if (active && over && active.id !== over.id) {
       table.setColumnOrder((columnOrder) => {
@@ -252,12 +162,10 @@ const AllianceInteractiveTable = <TData extends RowData>({
         return arrayMove(columnOrder, oldIndex, newIndex); //this is just a splice util
       });
     }
-  }
+  };
 
   const sortableColumns = table.getAllLeafColumns().filter((column) => column.getCanSort());
-
-  const showUpperToolbar = sortableColumns.length > 0 || useResetButton || useColumnVisibility || showHiddenColumnText;
-
+  const showUpperToolbar = sortableColumns.length > 0 || useResetButton || useColumnVisibility || useHiddenColumnText;
   const downloadDisabled = table.getRowCount() > DOWNLOAD_BUTTON_THRESHOLD;
 
   return (
@@ -330,7 +238,7 @@ const AllianceInteractiveTable = <TData extends RowData>({
                   </ul>
                 </DropdownButton>
               )}
-              {showHiddenColumnText &&
+              {useHiddenColumnText &&
                 table.getAllLeafColumns().length !==
                   table.getAllLeafColumns().filter((c) => c.getIsVisible()).length && (
                   <span className="hidden-columns">
@@ -407,15 +315,15 @@ const AllianceInteractiveTable = <TData extends RowData>({
                 const subRowsOfCells = getSubRows(row as ChildRowEnabledRow<TData>);
 
                 return (
-                  <React.Fragment key={row.id}>
+                  <Fragment key={row.id}>
                     {subRowsOfCells.map((subRowCells, rowIndex) => (
                       <tr key={`${row.id}-${rowIndex}`} className={classNames({ 'first-of-group': rowIndex === 0 })}>
                         <SortableContext items={table.getState().columnOrder} strategy={horizontalListSortingStrategy}>
                           {subRowCells.map((cell, cellIndex) => (
-                            <React.Fragment key={`${row.id}-${rowIndex}-${cellIndex}`}>
-                              {/*<DragAlongCell cell={cell} key={cell.id} showColumnLines={showColumnLines} />*/}
-                              <TableCell cell={cell} key={cell.id} showColumnLines={showColumnLines} />
-                            </React.Fragment>
+                            <Fragment key={`${row.id}-${rowIndex}-${cellIndex}`}>
+                              {/*<DragAlongCell cell={cell} key={cell.id} useColumnLines={useColumnLines} />*/}
+                              <TableCell cell={cell} key={cell.id} useColumnLines={useColumnLines} />
+                            </Fragment>
                           ))}
                         </SortableContext>
                       </tr>
@@ -427,7 +335,7 @@ const AllianceInteractiveTable = <TData extends RowData>({
                         </td>
                       </tr>
                     )}
-                  </React.Fragment>
+                  </Fragment>
                 );
               })}
             </tbody>

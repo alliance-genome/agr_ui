@@ -1,2 +1,2 @@
 export * from './useSmartStorage.ts';
-export * from './useAllianceInteractiveTableSettings.ts';
+export * from './useAllianceTable.ts';

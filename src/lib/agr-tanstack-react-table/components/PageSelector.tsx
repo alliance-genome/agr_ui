@@ -7,7 +7,7 @@ type PageSelectorProps<TData extends RowData> = {
 
 const MAX_PAGE_INDEX_BUTTONS = 5;
 
-const PageSelector = <TData extends RowData>({ table }: PageSelectorProps<TData>) => {
+export const PageSelector = <TData extends RowData>({ table }: PageSelectorProps<TData>) => {
   const id = useId();
 
   const currentPageIndex = table.getState().pagination.pageIndex;

@@ -16,7 +16,7 @@ type TableHeaderProps = {
   supplementalData?: { distinctFieldValues: { [key: string]: string[] } };
 };
 
-const TableHeader: React.FC<TableHeaderProps> = ({
+export const TableHeader: React.FC<TableHeaderProps> = ({
   header,
   draggable = false,
   useHeaderSorting = false,

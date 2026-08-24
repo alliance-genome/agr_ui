@@ -83,7 +83,7 @@ const reducer = (state: any, action: { rootPath: string; newValue: any; replaceA
  *
  * @beta
  */
-const useSmartStorage = <TData = any>(
+export const useSmartStorage = <TData = any>(
   rootPath: string
 ): [TData, (path: string, newValue: any) => void, (path: string) => void] => {
   //TODO: support cross tab updates as an option

@@ -7,11 +7,11 @@ import { type ChildRowEnabledRow } from '../types';
 
 type TableCellProps = {
   cell: Cell<any, unknown>;
-  showColumnLines: boolean;
+  useColumnLines: boolean;
   draggable?: boolean;
 };
 
-const TableCell = ({ cell, showColumnLines, draggable = false }: TableCellProps) => {
+export const TableCell = ({ cell, useColumnLines, draggable = false }: TableCellProps) => {
   const { isDragging, setNodeRef, transform, transition } = useSortable({
     id: cell.column.id,
   });
@@ -24,7 +24,7 @@ const TableCell = ({ cell, showColumnLines, draggable = false }: TableCellProps)
   let showLeftBorder = false;
   let showRightBorder = false;
 
-  if (showColumnLines) {
+  if (useColumnLines) {
     showLeftBorder = prevColId !== undefined;
   } else if (cell.column.parent) {
     if (!prevColId) showLeftBorder = true;

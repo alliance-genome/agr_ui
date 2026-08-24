@@ -1,4 +1,4 @@
-import { getDisplayName } from '@agr-tanstack-react-table/AllianceInteractiveTable.tsx';
+import { getDisplayName } from '@agr-tanstack-react-table/helpers';
 import type { Column, RowData } from '@tanstack/react-table';
 import { Button, Form, FormGroup, Input } from 'reactstrap';
 import { useEffect, useRef, useState } from 'react';
@@ -7,7 +7,7 @@ type DropdownTextFilterProps<TData extends RowData> = {
   column: Column<TData>;
 };
 
-const DropdownTextFilter = <TData extends RowData>({ column }: DropdownTextFilterProps<TData>) => {
+export const DropdownTextFilter = <TData extends RowData>({ column }: DropdownTextFilterProps<TData>) => {
   const [inputValue, setInputValue] = useState(((column.getFilterValue() as string[]) || [''])[0]);
 
   const inputRef = useRef<HTMLInputElement>(null);

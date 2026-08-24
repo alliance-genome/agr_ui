@@ -4,3 +4,7 @@ export * from './TableHeader.tsx';
 export * from './TableSortableContext.tsx';
 export * from './PaginationCountAndDropdown.tsx';
 export * from './PageSelector.tsx';
+export * from './ColumnFilter.tsx';
+export * from './DropdownButton.scss';
+export * from './DropdownCheckboxFilter.tsx';
+export * from './DropdownTextFilter.tsx';

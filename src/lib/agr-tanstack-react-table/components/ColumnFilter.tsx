@@ -21,7 +21,7 @@ const popperModifiers = [
   },
 ];
 
-const ColumnFilter = <TData extends RowData>({ column, supplementalData }: ColumnFilterProps<TData>) => {
+export const ColumnFilter = <TData extends RowData>({ column, supplementalData }: ColumnFilterProps<TData>) => {
   const { filterOptions, filterKey } = column.columnDef.meta || {};
   const filterValues: string[] = filterOptions || getDistinctFieldValue(supplementalData, `filter.${filterKey}`);
 

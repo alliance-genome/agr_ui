@@ -8,7 +8,7 @@ type DropdownButtonProps = {
   children?: React.ReactNode;
 };
 
-const DropdownButton: React.FC<DropdownButtonProps> = ({ text, Icon = CaretDownIcon, children }) => {
+export const DropdownButton: React.FC<DropdownButtonProps> = ({ text, Icon = CaretDownIcon, children }) => {
   const [isOpen, setIsOpen] = React.useState(false);
   const containerRef = useRef<HTMLElement>(null);
 
