@@ -1,10 +1,6 @@
 import type { RowData, Table, TableState } from '@tanstack/react-table';
 import { DEFAULT_TABLE_STATE } from '@agr-tanstack-react-table/helpers/constants.ts';
-import { useReducer, useState } from 'react';
-import type { InteractiveTableProps } from '@agr-tanstack-react-table/AllianceInteractiveTable.tsx';
-import { useQuery, type UseQueryResult } from '@tanstack/react-query';
-import { useSmartStorage } from '@agr-tanstack-react-table/hooks';
-import fetchData from '../../fetchData';
+import { useReducer } from 'react';
 
 export const overrideSettings = (defaultSettings: TableState, localSettings: Partial<TableState>): TableState => ({
   ...defaultSettings,
