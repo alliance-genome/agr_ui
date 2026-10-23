@@ -1,10 +1,6 @@
 import { type ReactNode, useCallback, useState, Fragment } from 'react';
 
-import type {
-  Cell,
-  ColumnDef,
-  RowData,
-} from '@tanstack/react-table';
+import type { Cell, ColumnDef, RowData } from '@tanstack/react-table';
 import type { DefinedInitialDataOptions } from '@tanstack/react-query';
 
 import {
@@ -134,7 +130,10 @@ const AllianceInteractiveTable = <TData extends RowData>(props: InteractiveTable
 
   if (JSON.stringify(table.getState()) === '{}') return null;
 
-  if ((useFrontendLogic || !query.isFetching) && table.getRowCount() === 0) {
+  if (
+    useFrontendLogic ||
+    (!query.isFetching && table.getState().columnFilters.length === 0 && table.getCoreRowModel().rows.length === 0)
+  ) {
     return <NoData>{noDataMessage}</NoData>;
   }
 
@@ -338,6 +337,14 @@ const AllianceInteractiveTable = <TData extends RowData>(props: InteractiveTable
                   </Fragment>
                 );
               })}
+
+              {table.getRowCount() === 0 && (
+                <tr>
+                  <td colSpan={table.getAllLeafColumns().length} style={{ textAlign: 'center' }}>
+                    <span>No records match query. Try removing filters.</span>
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>

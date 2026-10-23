@@ -37,7 +37,7 @@ export const DropdownCheckboxFilter = <TData extends RowData>({
         ))}
       </FormGroup>
       <FormGroup className="d-flex justify-content-between">
-        <Button onClick={(_) => column.setFilterValue([])} outline>
+        <Button onClick={(_) => column.setFilterValue(undefined)} outline>
           Clear
         </Button>
       </FormGroup>

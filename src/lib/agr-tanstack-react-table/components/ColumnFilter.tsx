@@ -6,6 +6,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faFilter } from '@fortawesome/free-solid-svg-icons';
 import DropdownTextFilter from './DropdownTextFilter.tsx';
 import DropdownCheckboxFilter from './DropdownCheckboxFilter.tsx';
+import { useEffect } from 'react';
 
 type ColumnFilterProps<TData extends RowData> = {
   column: Column<TData>;
@@ -30,6 +31,8 @@ export const ColumnFilter = <TData extends RowData>({ column, supplementalData }
   }
 
   const showCheckboxes = filterValues.length > 1;
+
+  useEffect(() => console.log(column, column.getIsFiltered()), [column]);
 
   return (
     <UncontrolledButtonDropdown>
