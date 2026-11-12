@@ -63,6 +63,13 @@ export const TableCell = ({ cell, useColumnLines, draggable = false }: TableCell
           backgroundColor: 'white !important',
         }
       : ''),
+    ...(cell.column.columnDef.meta?.width
+      ? {
+          width: cell.column.columnDef.meta?.width,
+          minWidth: cell.column.columnDef.meta?.width,
+          maxWidth: cell.column.columnDef.meta?.width,
+        }
+      : {}),
     ...(cell.column.columnDef.meta?.nowrap ? { whiteSpace: 'nowrap' } : ''),
     ...(draggable
       ? {

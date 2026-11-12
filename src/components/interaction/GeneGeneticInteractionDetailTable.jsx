@@ -1,10 +1,11 @@
 import React, { useId, useMemo } from 'react';
 import PropTypes from 'prop-types';
-import { DataTable, GeneCellCuration, SpeciesCell } from '../dataTable';
-import { getResourceUrl } from '../dataTable/getResourceUrl.jsx';
-import { getIdentifier, getSingleReferenceUrl } from '../dataTable/utils.jsx';
+import { DataTable, GeneCellCuration, ReferenceList, ReferencesCellCuration, SpeciesCell } from '../dataTable';
+import { getIdentifier } from '../dataTable/utils.jsx';
 import SpeciesName from '../SpeciesName.jsx';
 import ExternalLink from '../ExternalLink.jsx';
+import DataSourceLinkCuration from '../dataSourceLinkCuration.jsx';
+import evidenceReferenceIds from './evidenceReferenceIds.js';
 import MITerm from './MITerm.jsx';
 import useDataTableQuery from '../../hooks/useDataTableQuery';
 import AlleleCellCuration from '../dataTable/AlleleCellCuration.jsx';
@@ -175,13 +176,9 @@ const GeneGeneticInteractionDetailTable = ({ focusGeneId, focusGeneDisplayName }
         },
         formatter: (crossReferences = []) => (
           <div>
-            {crossReferences.map(({ referencedCurie, displayName } = {}) => (
-              <div key={referencedCurie}>
-                <ExternalLink
-                  href={getResourceUrl({ identifier: referencedCurie.toUpperCase(), type: 'gene/interactions' })}
-                >
-                  {displayName}
-                </ExternalLink>
+            {crossReferences.map((crossRef = {}) => (
+              <div key={crossRef.referencedCurie}>
+                <DataSourceLinkCuration reference={crossRef}>{crossRef.displayName}</DataSourceLinkCuration>
               </div>
             ))}
           </div>
@@ -190,23 +187,24 @@ const GeneGeneticInteractionDetailTable = ({ focusGeneId, focusGeneDisplayName }
         filterName: 'source',
       },
       {
-        dataField: 'geneGeneticInteraction.evidence',
+        // dummy field: the Reference ID column below owns the real evidence dataField
+        dataField: 'referenceCitation',
+        isDummyField: true,
         text: 'Reference',
+        headerStyle: {
+          width: '180px',
+        },
+        formatter: (_, row) => <ReferenceList refs={row.geneGeneticInteraction?.evidence} />,
+        filterable: true,
+        filterName: 'referenceCitation',
+      },
+      {
+        dataField: 'geneGeneticInteraction.evidence',
+        text: 'Reference ID',
         headerStyle: {
           width: '150px',
         },
-        // eslint-disable-next-line react/prop-types
-        formatter: (reference) => {
-          return (
-            <ExternalLink
-              href={getSingleReferenceUrl(reference[0].referenceID).url}
-              key={reference[0].referenceID}
-              title={reference[0].referenceID}
-            >
-              {reference[0].referenceID}
-            </ExternalLink>
-          );
-        },
+        formatter: (evidence) => <ReferencesCellCuration pubmedPublications={evidenceReferenceIds(evidence)} />,
         filterable: true,
         filterName: 'reference',
       },
@@ -219,10 +217,7 @@ const GeneGeneticInteractionDetailTable = ({ focusGeneId, focusGeneDisplayName }
     () => [
       tableHelper.accessor('geneGeneticInteraction.interactorARole', {
         header: `${focusGeneDisplayName} Role`,
-        cell: ({ row, cell }) => {
-          const id = useId();
-          return <MITerm {...cell.getValue()} id={`genetic_interaction-interactorARole-${id}-${row.index}`} />;
-        },
+        cell: ({ cell }) => <MITerm {...cell.getValue()} id={`genetic_interaction-interactorARole-${cell.id}`} />,
         meta: {
           headerTooltip: (
             <span>
@@ -271,10 +266,7 @@ const GeneGeneticInteractionDetailTable = ({ focusGeneId, focusGeneDisplayName }
       }),
       tableHelper.accessor('geneGeneticInteraction.interactorBRole', {
         header: `Interactor Role`,
-        cell: ({ row, cell }) => {
-          const id = useId();
-          return <MITerm {...cell.getValue()} id={`genetic_interaction-interactorBRole-${id}-${row.index}`} />;
-        },
+        cell: ({ cell }) => <MITerm {...cell.getValue()} id={`genetic_interaction-interactorBRole-${cell.id}`} />,
         meta: {
           width: '150px',
           headerTooltip: (
@@ -303,10 +295,7 @@ const GeneGeneticInteractionDetailTable = ({ focusGeneId, focusGeneDisplayName }
       }),
       tableHelper.accessor('geneGeneticInteraction.interactionType', {
         header: `Interaction Type`,
-        cell: ({ row, cell }) => {
-          const id = useId();
-          return <MITerm {...cell.getValue()} id={`genetic_interaction-interactionType-${id}-${row.index}`} />;
-        },
+        cell: ({ cell }) => <MITerm {...cell.getValue()} id={`genetic_interaction-interactionType-${cell.id}`} />,
         meta: {
           width: '150px',
           headerTooltip: (
@@ -335,13 +324,9 @@ const GeneGeneticInteractionDetailTable = ({ focusGeneId, focusGeneDisplayName }
         header: `Source`,
         cell: ({ cell }) => (
           <div>
-            {(cell.getValue() || []).map(({ referencedCurie, displayName } = {}) => (
-              <div key={referencedCurie}>
-                <ExternalLink
-                  href={getResourceUrl({ identifier: referencedCurie.toUpperCase(), type: 'gene/interactions' })}
-                >
-                  {displayName}
-                </ExternalLink>
+            {(cell.getValue() || []).map((crossRef = {}) => (
+              <div key={crossRef.referencedCurie}>
+                <DataSourceLinkCuration reference={crossRef}>{crossRef.displayName}</DataSourceLinkCuration>
               </div>
             ))}
           </div>
@@ -352,15 +337,18 @@ const GeneGeneticInteractionDetailTable = ({ focusGeneId, focusGeneDisplayName }
         },
       }),
       tableHelper.accessor('geneGeneticInteraction.evidence', {
+        id: 'referenceCitation',
         header: `Reference`,
-        cell: ({ cell }) => {
-          const referenceId = cell.getValue()[0].referenceID;
-          return (
-            <ExternalLink href={getSingleReferenceUrl(referenceId).url} key={referenceId} title={referenceId}>
-              {referenceId}
-            </ExternalLink>
-          );
+        cell: ({ cell }) => <ReferenceList refs={cell.getValue()} />,
+        meta: {
+          width: '180px',
+          filterKey: 'referenceCitation',
         },
+      }),
+      tableHelper.accessor('geneGeneticInteraction.evidence', {
+        id: 'geneGeneticInteraction.evidence',
+        header: `Reference ID`,
+        cell: ({ cell }) => <ReferencesCellCuration pubmedPublications={evidenceReferenceIds(cell.getValue())} />,
         meta: {
           width: '150px',
           filterKey: 'reference',

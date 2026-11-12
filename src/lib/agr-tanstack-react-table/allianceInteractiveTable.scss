@@ -587,6 +587,8 @@
             border-top: 2px solid #dee2e6;
             border-bottom: 2px solid #dee2e6;
             padding: .3rem;
+            white-space: normal;
+            text-overflow: clip;
 
 
             color: black;
@@ -650,6 +652,8 @@
             padding: .3rem;
             border-top: 1px solid #dee2e6;
             vertical-align: top;
+            white-space: normal;
+            text-overflow: clip;
 
             a {
               color: $primary-600;

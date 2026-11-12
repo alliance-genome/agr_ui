@@ -70,7 +70,9 @@ export const TableHeader: React.FC<TableHeaderProps> = ({
       : ''),
     ...(header.column.columnDef.meta?.width
       ? {
+          width: header.column.columnDef.meta?.width,
           minWidth: header.column.columnDef.meta?.width,
+          maxWidth: header.column.columnDef.meta?.width,
         }
       : {}),
     ...(draggable
