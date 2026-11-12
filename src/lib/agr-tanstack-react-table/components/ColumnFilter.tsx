@@ -26,13 +26,16 @@ export const ColumnFilter = <TData extends RowData>({ column, supplementalData }
   const { filterOptions, filterKey } = column.columnDef.meta || {};
   const filterValues: string[] = filterOptions || getDistinctFieldValue(supplementalData, `filter.${filterKey}`);
 
+  useEffect(
+    () => console.log('COLUMN FILTER', column.id, supplementalData, filterValues),
+    [column.id, supplementalData, filterValues]
+  );
+
   if (filterValues.length === 1) {
     return null;
   }
 
   const showCheckboxes = filterValues.length > 1;
-
-  useEffect(() => console.log(column, column.getIsFiltered()), [column]);
 
   return (
     <UncontrolledButtonDropdown>

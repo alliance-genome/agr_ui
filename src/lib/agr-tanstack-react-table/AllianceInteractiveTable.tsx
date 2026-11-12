@@ -85,6 +85,7 @@ const AllianceInteractiveTable = <TData extends RowData>(props: InteractiveTable
     ExpandedRowComponent,
     download,
     noDataMessage = 'No data available',
+    data
   } = props;
 
   const { table, query, queryParams, useFrontendLogic } = useAllianceTable(props);
@@ -131,9 +132,15 @@ const AllianceInteractiveTable = <TData extends RowData>(props: InteractiveTable
   if (JSON.stringify(table.getState()) === '{}') return null;
 
   if (
-    useFrontendLogic ||
-    (!query.isFetching && table.getState().columnFilters.length === 0 && table.getCoreRowModel().rows.length === 0)
+    !useFrontendLogic &&
+    !query.isFetching &&
+    table.getState().columnFilters.length === 0 &&
+    table.getCoreRowModel().rows.length === 0
   ) {
+    return <NoData>{noDataMessage}</NoData>;
+  }
+
+  if(useFrontendLogic && data.length == 0) {
     return <NoData>{noDataMessage}</NoData>;
   }
 

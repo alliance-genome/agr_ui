@@ -1,5 +1,5 @@
 import { flexRender, type Header } from '@tanstack/react-table';
-import React, { type CSSProperties, useId } from 'react';
+import React, { type CSSProperties, useEffect, useId } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import classNames from 'classnames';
@@ -106,6 +106,11 @@ export const TableHeader: React.FC<TableHeaderProps> = ({
 
   const isSortable = useHeaderSorting && header.column.getCanSort();
   const isFilterable = header.column.getCanFilter();
+
+  useEffect(
+    () => console.log('TABLE HEADER', header.id, isSortable, isFilterable),
+    [header.id, isSortable, isFilterable]
+  );
 
   return (
     <th

@@ -10,8 +10,6 @@ import { createChildRowEnabledHelper } from '@agr-tanstack-react-table';
 import AllianceInteractiveTable from '@agr-tanstack-react-table/AllianceInteractiveTable.tsx';
 import { DEFAULT_TABLE_STATE } from '../../constants';
 
-//TODO: tanstack table merge conflict resolution continue
-
 const tableHelper = createChildRowEnabledHelper();
 
 const newColumns = [
@@ -21,7 +19,7 @@ const newColumns = [
       <button
         className="btn btn-link btn-sm"
         type="button"
-        onClick={(_) => props.table.toggleAllRowsExpanded(!props.table.getIsSomeRowsExpanded())}
+        onClick={() => props.table.toggleAllRowsExpanded(!props.table.getIsSomeRowsExpanded())}
       >
         {props.table.getIsSomeRowsExpanded() ? 'Hide all details' : 'Show all details'}
       </button>
@@ -173,7 +171,7 @@ const VariantToTranscriptTable = ({ variant, variantHgvs, variantType }) => {
     {
       text: 'Associated gene',
       dataField: 'gene',
-      formatter: (gene) => gene && <Link to={`/gene/${gene.id}`}>{gene.symbol}</Link>, // eslint-disable-line react/prop-types
+      formatter: (gene) => gene && <Link to={`/gene/${gene.id}`}>{gene.symbol}</Link>,
       headerStyle: {
         width: 150,
       },
@@ -294,30 +292,6 @@ const VariantToTranscriptTable = ({ variant, variantHgvs, variantType }) => {
     isAnyExpands: PropTypes.bool,
   };
 
-  // const expandRow = {
-  //   renderer: (row) => {
-  //     const { consequences = [], ...transcript } = row;
-  //     return consequences.map((consequence, index) => (
-  //       <VariantEffectDetails
-  //         consequence={consequence}
-  //         key={`${transcript.id}-${index}`}
-  //         transcript={transcript}
-  //         variant={variant}
-  //       />
-  //     ));
-  //   },
-  //   showExpandColumn: true,
-  //   expandByColumnOnly: true,
-  //   expandHeaderColumnRenderer: ({ isAnyExpands }) => {
-  //     // eslint-disable-line react/prop-types
-  //     return <ExpandAllIndicator isAnyExpands={isAnyExpands} />;
-  //   },
-  //   expandColumnRenderer: ({ expanded }) => {
-  //     // eslint-disable-line react/prop-types
-  //     return <ExpandIndicator expanded={expanded} />;
-  //   },
-  // };
-
   const expandRow = {
     renderer: (row) => {
       const { consequences = [], _original, ...transcript } = row;
@@ -333,11 +307,9 @@ const VariantToTranscriptTable = ({ variant, variantHgvs, variantType }) => {
     showExpandColumn: true,
     expandByColumnOnly: true,
     expandHeaderColumnRenderer: ({ isAnyExpands }) => {
-      // eslint-disable-line react/prop-types
       return <ExpandAllIndicator isAnyExpands={isAnyExpands} />;
     },
     expandColumnRenderer: ({ expanded }) => {
-      // eslint-disable-line react/prop-types
       return <ExpandIndicator expanded={expanded} />;
     },
   };
@@ -411,14 +383,6 @@ const VariantToTranscriptTable = ({ variant, variantHgvs, variantType }) => {
 
   return (
     <>
-      {/*<DataTable*/}
-      {/*  {...tableProps}*/}
-      {/*  className={styles.variantToTranscriptTable}*/}
-      {/*  columns={columns}*/}
-      {/*  expandRow={expandRow}*/}
-      {/*  keyField="id"*/}
-      {/*  noDataMessage="No variant effect information available"*/}
-      {/*/>*/}
       <DataTable
         className={styles.variantToTranscriptTable}
         columns={columns}
@@ -431,12 +395,13 @@ const VariantToTranscriptTable = ({ variant, variantHgvs, variantType }) => {
         totalRows={allData.length}
       />
       <AllianceInteractiveTable
-        id="allele-to-variant-table"
+        id="variant-to-transcript-table"
         columns={newColumns}
-        // query={{ baseUrl: `/api/variant/${variantId}/transcripts` }}
         data={allData}
         ExpandedRowComponent={ExpandedRow}
         fullWidth
+        useHeaderSorting
+        noDataMessage="No variant effect information available"
       />
     </>
   );
