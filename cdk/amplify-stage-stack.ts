@@ -313,6 +313,72 @@ export class AmplifyStageStack extends cdk.Stack {
         status: amplify.RedirectStatus.REWRITE,
       },
 
+      {
+        source: '/spell/sgd',
+        target: 'https://stage.alliancegenome.org/spell/sgd/',
+        status: amplify.RedirectStatus.PERMANENT_REDIRECT,
+      },
+      {
+        source: '/spell/wb',
+        target: 'https://stage.alliancegenome.org/spell/wb/',
+        status: amplify.RedirectStatus.PERMANENT_REDIRECT,
+      },
+      {
+        source: '/spell/SGD',
+        target: 'https://stage.alliancegenome.org/spell/sgd/',
+        status: amplify.RedirectStatus.PERMANENT_REDIRECT,
+      },
+      {
+        source: '/spell/SGD/',
+        target: 'https://stage.alliancegenome.org/spell/sgd/',
+        status: amplify.RedirectStatus.PERMANENT_REDIRECT,
+      },
+      {
+        source: '/spell/SGD/<*>',
+        target: 'https://stage.alliancegenome.org/spell/sgd/<*>',
+        status: amplify.RedirectStatus.PERMANENT_REDIRECT,
+      },
+      {
+        source: '/spell/WB',
+        target: 'https://stage.alliancegenome.org/spell/wb/',
+        status: amplify.RedirectStatus.PERMANENT_REDIRECT,
+      },
+      {
+        source: '/spell/WB/',
+        target: 'https://stage.alliancegenome.org/spell/wb/',
+        status: amplify.RedirectStatus.PERMANENT_REDIRECT,
+      },
+      {
+        source: '/spell/WB/<*>',
+        target: 'https://stage.alliancegenome.org/spell/wb/<*>',
+        status: amplify.RedirectStatus.PERMANENT_REDIRECT,
+      },
+      {
+        source: '/spell/sgd/',
+        target: 'https://sgd-spell.alliancegenome.org/spell/sgd/',
+        status: amplify.RedirectStatus.REWRITE,
+      },
+      {
+        source: '/spell/sgd/<*>',
+        target: 'https://sgd-spell.alliancegenome.org/spell/sgd/<*>',
+        status: amplify.RedirectStatus.REWRITE,
+      },
+      {
+        source: '/spell/wb/',
+        target: 'https://wb-spell.alliancegenome.org/spell/wb/',
+        status: amplify.RedirectStatus.REWRITE,
+      },
+      {
+        source: '/spell/wb/<*>',
+        target: 'https://wb-spell.alliancegenome.org/spell/wb/<*>',
+        status: amplify.RedirectStatus.REWRITE,
+      },
+      {
+        source: '/spell/<*>',
+        target: 'https://sgd-spell.alliancegenome.org/spell/<*>',
+        status: amplify.RedirectStatus.REWRITE,
+      },
+
       { source: '/<*>', target: '/index.html', status: amplify.RedirectStatus.NOT_FOUND_REWRITE },
       { source: '</^[^.]+$/>', target: '/index.html', status: amplify.RedirectStatus.REWRITE },
     ];
