@@ -223,12 +223,83 @@ function isNonNavigationRequest(request) {
   return false;
 }
 
+function sha256Hex(data) {
+  return crypto.createHash('sha256').update(data, 'utf8').digest('hex');
+}
+
+function hmacSha256(key, data) {
+  return crypto.createHmac('sha256', key).update(data, 'utf8').digest();
+}
+
+export async function fetchSsmParameters(
+  names,
+  { fetchImpl = globalThis.fetch, nowMs = () => Date.now(), env = process.env } = {}
+) {
+  const accessKeyId = env.AWS_ACCESS_KEY_ID || '';
+  const secretAccessKey = env.AWS_SECRET_ACCESS_KEY || '';
+  const sessionToken = env.AWS_SESSION_TOKEN || '';
+  if (!accessKeyId || !secretAccessKey) {
+    throw new Error('Missing AWS credentials in Lambda runtime environment');
+  }
+
+  const host = `ssm.${REGION}.amazonaws.com`;
+  const target = 'AmazonSSM.GetParameters';
+  const contentType = 'application/x-amz-json-1.1';
+  const body = JSON.stringify({ Names: names, WithDecryption: true });
+
+  const iso = new Date(nowMs()).toISOString().replace(/[:-]|\.\d{3}/g, '');
+  const amzDate = iso;
+  const dateStamp = iso.slice(0, 8);
+
+  const headersToSign = {
+    'content-type': contentType,
+    host,
+    'x-amz-date': amzDate,
+    ...(sessionToken ? { 'x-amz-security-token': sessionToken } : {}),
+    'x-amz-target': target,
+  };
+  const sortedKeys = Object.keys(headersToSign).sort();
+  const canonicalHeaders = sortedKeys.map((k) => `${k}:${headersToSign[k]}\n`).join('');
+  const signedHeaders = sortedKeys.join(';');
+  const payloadHash = sha256Hex(body);
+
+  const canonicalRequest = `POST\n/\n\n${canonicalHeaders}\n${signedHeaders}\n${payloadHash}`;
+  const credentialScope = `${dateStamp}/${REGION}/ssm/aws4_request`;
+  const stringToSign = `AWS4-HMAC-SHA256\n${amzDate}\n${credentialScope}\n${sha256Hex(canonicalRequest)}`;
+
+  const kDate = hmacSha256(`AWS4${secretAccessKey}`, dateStamp);
+  const kRegion = hmacSha256(kDate, REGION);
+  const kService = hmacSha256(kRegion, 'ssm');
+  const kSigning = hmacSha256(kService, 'aws4_request');
+  const signature = crypto.createHmac('sha256', kSigning).update(stringToSign, 'utf8').digest('hex');
+
+  const requestHeaders = {
+    'Content-Type': contentType,
+    'X-Amz-Date': amzDate,
+    'X-Amz-Target': target,
+    Authorization: `AWS4-HMAC-SHA256 Credential=${accessKeyId}/${credentialScope}, SignedHeaders=${signedHeaders}, Signature=${signature}`,
+  };
+  if (sessionToken) {
+    requestHeaders['X-Amz-Security-Token'] = sessionToken;
+  }
+
+  const res = await fetchImpl(`https://${host}/`, {
+    method: 'POST',
+    headers: requestHeaders,
+    body,
+    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+  });
+  if (!res.ok) {
+    throw new Error(`SSM GetParameters failed with status ${res.status}`);
+  }
+  return res.json();
+}
+
 export function createEdgeAuthHandler(deps = {}) {
   const fetchImpl = deps.fetch ?? globalThis.fetch;
   const nowMs = deps.nowMs ?? (() => Date.now());
   const randomBytes = deps.randomBytes ?? crypto.randomBytes;
-  let ssmClient = deps.ssmClient ?? null;
-  let GetParametersCommandCtor = deps.GetParametersCommand ?? null;
+  const ssmFetchImpl = deps.fetchSsmParameters ?? fetchSsmParameters;
 
   let configCache = null;
   let configFetchedAt = 0;
@@ -245,17 +316,9 @@ export function createEdgeAuthHandler(deps = {}) {
       return configCache;
     }
     try {
-      if (!ssmClient || !GetParametersCommandCtor) {
-        const ssmMod = await import('@aws-sdk/client-ssm');
-        ssmClient = ssmClient ?? new ssmMod.SSMClient({ region: REGION, maxAttempts: 2 });
-        GetParametersCommandCtor = GetParametersCommandCtor ?? ssmMod.GetParametersCommand;
-      }
-      const resp = await ssmClient.send(
-        new GetParametersCommandCtor({
-          Names: [SSM_PARAMS.clientId, SSM_PARAMS.originVerifySecret, SSM_PARAMS.testBypassToken],
-          WithDecryption: true,
-        }),
-        { abortSignal: AbortSignal.timeout(FETCH_TIMEOUT_MS) }
+      const resp = await ssmFetchImpl(
+        [SSM_PARAMS.clientId, SSM_PARAMS.originVerifySecret, SSM_PARAMS.testBypassToken],
+        { fetchImpl, nowMs }
       );
       const byName = {};
       for (const param of resp.Parameters ?? []) {

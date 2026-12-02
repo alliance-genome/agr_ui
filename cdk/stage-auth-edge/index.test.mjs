@@ -104,8 +104,7 @@ function makeHandler(opts = {}) {
   const handler = createEdgeAuthHandler({
     fetch: mockFetch,
     nowMs: () => currentNowMs,
-    ssmClient: opts.ssmClient,
-    GetParametersCommand: opts.GetParametersCommand,
+    fetchSsmParameters: opts.fetchSsmParameters,
     getConfig: opts.useSsm
       ? undefined
       : (opts.getConfig ??
@@ -397,27 +396,19 @@ test('Revoked refresh token (400) clears stale cookies and returns 401 on /api/*
 
 test('SSM loadConfig caches parameters and returns 503 when required parameters are missing', async () => {
   let ssmCalls = 0;
-  const mockSsm = {
-    send: async () => {
-      ssmCalls += 1;
-      return {
-        Parameters: [
-          { Name: SSM_PARAMS.clientId, Value: TEST_CLIENT_ID },
-          { Name: SSM_PARAMS.originVerifySecret, Value: TEST_ORIGIN_VERIFY },
-          { Name: SSM_PARAMS.testBypassToken, Value: TEST_BYPASS_VALUE },
-        ],
-      };
-    },
+  const mockFetchSsm = async () => {
+    ssmCalls += 1;
+    return {
+      Parameters: [
+        { Name: SSM_PARAMS.clientId, Value: TEST_CLIENT_ID },
+        { Name: SSM_PARAMS.originVerifySecret, Value: TEST_ORIGIN_VERIFY },
+        { Name: SSM_PARAMS.testBypassToken, Value: TEST_BYPASS_VALUE },
+      ],
+    };
   };
-  class FakeGetParams {
-    constructor(input) {
-      this.input = input;
-    }
-  }
   const { handler } = makeHandler({
     useSsm: true,
-    ssmClient: mockSsm,
-    GetParametersCommand: FakeGetParams,
+    fetchSsmParameters: mockFetchSsm,
   });
 
   const r1 = await handler(makeEvent({ uri: '/api/releaseInfo' }));
@@ -428,8 +419,7 @@ test('SSM loadConfig caches parameters and returns 503 when required parameters 
 
   const missingHandler = makeHandler({
     useSsm: true,
-    ssmClient: { send: async () => ({ Parameters: [] }) },
-    GetParametersCommand: FakeGetParams,
+    fetchSsmParameters: async () => ({ Parameters: [] }),
   }).handler;
   const r3 = await missingHandler(makeEvent({ uri: '/api/releaseInfo' }));
   assert.equal(r3.status, '503');
