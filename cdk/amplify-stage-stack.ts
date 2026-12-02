@@ -15,6 +15,7 @@ const ALLIANCE_USER_POOL_ID = 'us-east-1_d3eK6SYpI';
 const ALLIANCE_WILDCARD_CERT_ARN =
   'arn:aws:acm:us-east-1:100225593120:certificate/047a56a2-09dd-4857-9f28-32d23650d4da';
 const ALLIANCE_HOSTED_ZONE_ID = 'Z3IZ3D6V94JEC2';
+const ALLIANCE_PRIVATE_HOSTED_ZONE_ID = 'Z007692222A6W93AZVSPD';
 const STAGE_DOMAIN_NAME = 'stage.alliancegenome.org';
 
 export class AmplifyStageStack extends cdk.Stack {
@@ -476,6 +477,24 @@ export class AmplifyStageStack extends cdk.Stack {
 
     new route53.AaaaRecord(this, 'StageAaaaAliasRecord', {
       zone: hostedZone,
+      recordName: 'stage',
+      target: route53.RecordTarget.fromAlias(new targets.CloudFrontTarget(stageDistribution)),
+    });
+
+    // Keep the private VPC/VPN hosted zone in sync so VPN users and VPC test runners resolve stage.
+    const privateHostedZone = route53.HostedZone.fromHostedZoneAttributes(this, 'AlliancePrivateHostedZone', {
+      hostedZoneId: ALLIANCE_PRIVATE_HOSTED_ZONE_ID,
+      zoneName: 'alliancegenome.org',
+    });
+
+    new route53.ARecord(this, 'StagePrivateAliasRecord', {
+      zone: privateHostedZone,
+      recordName: 'stage',
+      target: route53.RecordTarget.fromAlias(new targets.CloudFrontTarget(stageDistribution)),
+    });
+
+    new route53.AaaaRecord(this, 'StagePrivateAaaaAliasRecord', {
+      zone: privateHostedZone,
       recordName: 'stage',
       target: route53.RecordTarget.fromAlias(new targets.CloudFrontTarget(stageDistribution)),
     });
