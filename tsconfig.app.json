@@ -18,11 +18,17 @@
 
     /* Linting */
     "strict": true,
-    "noUnusedLocals": true,
-    "noUnusedParameters": true,
+    "noUnusedLocals": false,
+    "noUnusedParameters": false,
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true,
-    "noUncheckedSideEffectImports": true
+    "noUncheckedSideEffectImports": true,
+
+    /* path aliasing */
+    "baseUrl": ".",
+    "paths": {
+      "@agr-tanstack-react-table/*": ["./src/lib/agr-tanstack-react-table/*"],
+    }
   },
   "include": ["src"],
   "exclude": ["node_modules"]
