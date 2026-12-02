@@ -9,7 +9,7 @@ import UpDownArrowIcon from '../icons/UpDownArrowIcon';
 import HelpPopup from '../../../components/helpPopup';
 import ColumnFilter from '@agr-tanstack-react-table/components/ColumnFilter.tsx';
 
-type TableHeaderProps = {
+export type TableHeaderProps = {
   header: Header<any, unknown>;
   useHeaderSorting?: boolean;
   draggable?: boolean;

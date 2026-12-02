@@ -43,7 +43,7 @@ export type InteractiveTableQueryProps = {
   fetchOptions?: Partial<{
     type: string;
     signal: string;
-    data: { [key: string]: any };
+    data: { [key: string]: unknown };
   }>;
   fetchTimeout?: number;
 };
@@ -67,7 +67,7 @@ export type InteractiveTableProps<DataType> = {
   download?: {
     url?: string;
     method?: string;
-    body?: any;
+    body?: unknown;
   };
   query?: InteractiveTableQueryProps;
 };
@@ -85,7 +85,7 @@ const AllianceInteractiveTable = <TData extends RowData>(props: InteractiveTable
     ExpandedRowComponent,
     download,
     noDataMessage = 'No data available',
-    data
+    data,
   } = props;
 
   const { table, query, queryParams, useFrontendLogic } = useAllianceTable(props);
@@ -140,7 +140,7 @@ const AllianceInteractiveTable = <TData extends RowData>(props: InteractiveTable
     return <NoData>{noDataMessage}</NoData>;
   }
 
-  if(useFrontendLogic && data.length == 0) {
+  if (useFrontendLogic && data.length == 0) {
     return <NoData>{noDataMessage}</NoData>;
   }
 
@@ -232,7 +232,7 @@ const AllianceInteractiveTable = <TData extends RowData>(props: InteractiveTable
                                 <input
                                   type="checkbox"
                                   checked={subColumn.getIsVisible()}
-                                  onChange={(_) => subColumn.toggleVisibility()}
+                                  onChange={() => subColumn.toggleVisibility()}
                                 />
                                 {getDisplayName(subColumn)}
                               </label>
@@ -266,7 +266,7 @@ const AllianceInteractiveTable = <TData extends RowData>(props: InteractiveTable
                     value={table.getState().sorting[0]?.id || ''}
                     onChange={(e) => {
                       if (e.target.value === '') {
-                        table.setSorting((_) => [{ id: '', desc: false }]);
+                        table.setSorting(() => [{ id: '', desc: false }]);
                       } else {
                         table.getColumn(e.target.value)?.toggleSorting();
                       }

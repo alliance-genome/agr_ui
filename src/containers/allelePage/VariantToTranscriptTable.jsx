@@ -1,18 +1,21 @@
-import React, { useState } from 'react';
+import React from 'react';
 import PropTypes from 'prop-types';
 import { Link } from 'react-router-dom';
-import { DataTable } from '../../components/dataTable';
 import { CollapsibleList } from '../../components/collapsibleList';
 import Translation from './Translation.jsx';
 import VariantEffectDetails from './VariantEffectDetails.jsx';
 import styles from './style.module.scss';
 import { createChildRowEnabledHelper } from '@agr-tanstack-react-table';
 import AllianceInteractiveTable from '@agr-tanstack-react-table/AllianceInteractiveTable.tsx';
-import { DEFAULT_TABLE_STATE } from '../../constants';
+
+// TODO: Remove when all tables have been converted to tanstack table
+// import { useState } from 'react';
+// import { DataTable } from '../../components/dataTable';
+// import { DEFAULT_TABLE_STATE } from '../../constants';
 
 const tableHelper = createChildRowEnabledHelper();
 
-const newColumns = [
+const columns = [
   tableHelper.display({
     id: 'expandRows',
     header: (props) => (
@@ -140,179 +143,180 @@ const newColumns = [
 ];
 
 const VariantToTranscriptTable = ({ variant, variantHgvs, variantType }) => {
-  // const { id: variantId } = variant;
-  // const tableProps = useDataTableQuery(`/api/variant/${variantId}/transcripts`);
+  // TODO: Remove when all tables have been converted to tanstack table
+  // const [tableState, setTableState] = useState(DEFAULT_TABLE_STATE);
 
-  const [tableState, setTableState] = useState(DEFAULT_TABLE_STATE);
+  // TODO: Remove when all tables have been converted to tanstack table
+  // const OLD_columns = [
+  //   {
+  //     dataField: 'id',
+  //     text: 'id',
+  //     hidden: true,
+  //   },
+  //   {
+  //     dataField: 'name',
+  //     text: 'Sequence feature',
+  //     formatter: (name) => <div>{name}</div>,
+  //     headerStyle: {
+  //       width: 260,
+  //     },
+  //   },
+  //   {
+  //     text: 'Sequence feature type',
+  //     dataField: 'type',
+  //     width: 200,
+  //     formatter: (type) => type && type.name,
+  //     headerStyle: {
+  //       width: 150,
+  //     },
+  //   },
+  //   {
+  //     text: 'Associated gene',
+  //     dataField: 'gene',
+  //     formatter: (gene) => gene && <Link to={`/gene/${gene.id}`}>{gene.symbol}</Link>,
+  //     headerStyle: {
+  //       width: 150,
+  //     },
+  //   },
+  //   {
+  //     text: 'Location',
+  //     dataField: 'intronExonLocation',
+  //     headerStyle: {
+  //       width: 80,
+  //     },
+  //   },
+  //   {
+  //     text: 'Molecular consequence',
+  //     dataField: 'consequences',
+  //     headerStyle: {
+  //       // paddingLeft: '1em',
+  //       width: 180,
+  //     },
+  //     attrs: {
+  //       colSpan: 3,
+  //     },
+  //     formatter: (consequences = []) => {
+  //       return (
+  //         <div>
+  //           {consequences.map(
+  //             (
+  //               {
+  //                 // cDNA
+  //                 // cdnaStartPosition,
+  //                 // cdnaEndPosition,
+  //
+  //                 // consequence
+  //                 molecularConsequences = [],
+  //
+  //                 // protein
+  //                 aminoAcidReference = '',
+  //                 aminoAcidVariation = '',
+  //                 proteinStartPosition,
+  //                 proteinEndPosition,
+  //
+  //                 // codon
+  //                 codonReference = '',
+  //                 codonVariation = '',
+  //                 cdsStartPosition,
+  //                 cdsEndPosition,
+  //               },
+  //               index
+  //             ) => {
+  //               return (
+  //                 <div className={`row ${styles.row}`} key={index}>
+  //                   <div className="col">
+  //                     <CollapsibleList collapsedSize={1} showBullets>
+  //                       {molecularConsequences.map((consequence) => {
+  //                         return consequence.replace(/_/g, ' ');
+  //                       })}
+  //                     </CollapsibleList>
+  //                   </div>
+  //                   <div className="col-9">
+  //                     {codonVariation && codonVariation.replace(/-/g, '') ? (
+  //                       <div className="row flex-nowrap">
+  //                         <div className="col">
+  //                           <Translation
+  //                             aminoAcids={aminoAcidReference.split('')}
+  //                             cdsEndPosition={cdsEndPosition}
+  //                             cdsStartPosition={cdsStartPosition}
+  //                             codons={codonReference.split('')}
+  //                             isReference
+  //                             proteinEndPosition={proteinEndPosition}
+  //                             proteinStartPosition={proteinStartPosition}
+  //                           />
+  //                         </div>
+  //                         <div className="col-1" style={{ textAlign: 'center', alignSelf: 'center' }}>
+  //                           {codonVariation ? '=>' : null}
+  //                         </div>
+  //                         <div className="col">
+  //                           <Translation aminoAcids={aminoAcidVariation.split('')} codons={codonVariation.split('')} />
+  //                         </div>
+  //                       </div>
+  //                     ) : null}
+  //                   </div>
+  //                 </div>
+  //               );
+  //             }
+  //           )}
+  //         </div>
+  //       );
+  //     },
+  //   },
+  //   {
+  //     text: 'Codon and amino acid change',
+  //     dataField: 'consequences_placeholder2',
+  //     formatter: () => null,
+  //     headerStyle: {
+  //       // paddingLeft: '1em',
+  //       textTransform: 'initial',
+  //       width: 540,
+  //     },
+  //   },
+  // ];
 
-  const columns = [
-    {
-      dataField: 'id',
-      text: 'id',
-      hidden: true,
-    },
-    {
-      dataField: 'name',
-      text: 'Sequence feature',
-      formatter: (name) => <div>{name}</div>,
-      headerStyle: {
-        width: 260,
-      },
-    },
-    {
-      text: 'Sequence feature type',
-      dataField: 'type',
-      width: 200,
-      formatter: (type) => type && type.name,
-      headerStyle: {
-        width: 150,
-      },
-    },
-    {
-      text: 'Associated gene',
-      dataField: 'gene',
-      formatter: (gene) => gene && <Link to={`/gene/${gene.id}`}>{gene.symbol}</Link>,
-      headerStyle: {
-        width: 150,
-      },
-    },
-    {
-      text: 'Location',
-      dataField: 'intronExonLocation',
-      headerStyle: {
-        width: 80,
-      },
-    },
-    {
-      text: 'Molecular consequence',
-      dataField: 'consequences',
-      headerStyle: {
-        // paddingLeft: '1em',
-        width: 180,
-      },
-      attrs: {
-        colSpan: 3,
-      },
-      formatter: (consequences = []) => {
-        return (
-          <div>
-            {consequences.map(
-              (
-                {
-                  // cDNA
-                  // cdnaStartPosition,
-                  // cdnaEndPosition,
+  // TODO: Remove when all tables have been converted to tanstack table
+  // const ExpandIndicator = ({ expanded }) => (
+  //   <button className="btn btn-link btn-sm" type="button">
+  //     {expanded ? 'Hide details' : 'Show details'}
+  //   </button>
+  // );
+  //
+  // ExpandIndicator.propTypes = {
+  //   expanded: PropTypes.bool,
+  // };
+  //
+  // const ExpandAllIndicator = ({ isAnyExpands }) => (
+  //   <button className="btn btn-link btn-sm" type="button">
+  //     {isAnyExpands ? 'Hide all details' : 'Show all details'}
+  //   </button>
+  // );
+  //
+  // ExpandAllIndicator.propTypes = {
+  //   isAnyExpands: PropTypes.bool,
+  // };
 
-                  // consequence
-                  molecularConsequences = [],
-
-                  // protein
-                  aminoAcidReference = '',
-                  aminoAcidVariation = '',
-                  proteinStartPosition,
-                  proteinEndPosition,
-
-                  // codon
-                  codonReference = '',
-                  codonVariation = '',
-                  cdsStartPosition,
-                  cdsEndPosition,
-                },
-                index
-              ) => {
-                return (
-                  <div className={`row ${styles.row}`} key={index}>
-                    <div className="col">
-                      <CollapsibleList collapsedSize={1} showBullets>
-                        {molecularConsequences.map((consequence) => {
-                          return consequence.replace(/_/g, ' ');
-                        })}
-                      </CollapsibleList>
-                    </div>
-                    <div className="col-9">
-                      {codonVariation && codonVariation.replace(/-/g, '') ? (
-                        <div className="row flex-nowrap">
-                          <div className="col">
-                            <Translation
-                              aminoAcids={aminoAcidReference.split('')}
-                              cdsEndPosition={cdsEndPosition}
-                              cdsStartPosition={cdsStartPosition}
-                              codons={codonReference.split('')}
-                              isReference
-                              proteinEndPosition={proteinEndPosition}
-                              proteinStartPosition={proteinStartPosition}
-                            />
-                          </div>
-                          <div className="col-1" style={{ textAlign: 'center', alignSelf: 'center' }}>
-                            {codonVariation ? '=>' : null}
-                          </div>
-                          <div className="col">
-                            <Translation aminoAcids={aminoAcidVariation.split('')} codons={codonVariation.split('')} />
-                          </div>
-                        </div>
-                      ) : null}
-                    </div>
-                  </div>
-                );
-              }
-            )}
-          </div>
-        );
-      },
-    },
-    {
-      text: 'Codon and amino acid change',
-      dataField: 'consequences_placeholder2',
-      formatter: () => null,
-      headerStyle: {
-        // paddingLeft: '1em',
-        textTransform: 'initial',
-        width: 540,
-      },
-    },
-  ];
-
-  const ExpandIndicator = ({ expanded }) => (
-    <button className="btn btn-link btn-sm" type="button">
-      {expanded ? 'Hide details' : 'Show details'}
-    </button>
-  );
-
-  ExpandIndicator.propTypes = {
-    expanded: PropTypes.bool,
-  };
-
-  const ExpandAllIndicator = ({ isAnyExpands }) => (
-    <button className="btn btn-link btn-sm" type="button">
-      {isAnyExpands ? 'Hide all details' : 'Show all details'}
-    </button>
-  );
-
-  ExpandAllIndicator.propTypes = {
-    isAnyExpands: PropTypes.bool,
-  };
-
-  const expandRow = {
-    renderer: (row) => {
-      const { consequences = [], _original, ...transcript } = row;
-      return consequences.map((consequence, index) => (
-        <VariantEffectDetails
-          consequence={consequence}
-          key={`${transcript.id}-${index}`}
-          transcript={transcript}
-          variant={{ ..._original, hgvs: variantHgvs, variantType }}
-        />
-      ));
-    },
-    showExpandColumn: true,
-    expandByColumnOnly: true,
-    expandHeaderColumnRenderer: ({ isAnyExpands }) => {
-      return <ExpandAllIndicator isAnyExpands={isAnyExpands} />;
-    },
-    expandColumnRenderer: ({ expanded }) => {
-      return <ExpandIndicator expanded={expanded} />;
-    },
-  };
+  // TODO: Remove when all tables have been converted to tanstack table
+  // const expandRow = {
+  //   renderer: (row) => {
+  //     const { consequences = [], _original, ...transcript } = row;
+  //     return consequences.map((consequence, index) => (
+  //       <VariantEffectDetails
+  //         consequence={consequence}
+  //         key={`${transcript.id}-${index}`}
+  //         transcript={transcript}
+  //         variant={{ ..._original, hgvs: variantHgvs, variantType }}
+  //       />
+  //     ));
+  //   },
+  //   showExpandColumn: true,
+  //   expandByColumnOnly: true,
+  //   expandHeaderColumnRenderer: ({ isAnyExpands }) => {
+  //     return <ExpandAllIndicator isAnyExpands={isAnyExpands} />;
+  //   },
+  //   expandColumnRenderer: ({ expanded }) => {
+  //     return <ExpandIndicator expanded={expanded} />;
+  //   },
+  // };
 
   const ExpandedRow = ({ rowData: row }) => {
     const { consequences = [], original, ...transcript } = row;
@@ -375,28 +379,30 @@ const VariantToTranscriptTable = ({ variant, variantHgvs, variantType }) => {
     };
   });
 
+  // TODO: Remove when all tables have been converted to tanstack table
   // Client-side pagination: slice data based on current page and size
-  const { page, sizePerPage } = tableState;
-  const startIndex = (page - 1) * sizePerPage;
-  const endIndex = startIndex + sizePerPage;
-  const paginatedData = allData.slice(startIndex, endIndex);
+  // const { page, sizePerPage } = tableState;
+  // const startIndex = (page - 1) * sizePerPage;
+  // const endIndex = startIndex + sizePerPage;
+  // const paginatedData = allData.slice(startIndex, endIndex);
 
   return (
     <>
-      <DataTable
-        className={styles.variantToTranscriptTable}
-        columns={columns}
-        data={paginatedData}
-        expandRow={expandRow}
-        keyField="id"
-        noDataMessage="No variant effect information available"
-        setTableState={setTableState}
-        tableState={tableState}
-        totalRows={allData.length}
-      />
+      {/* TODO: Remove when all tables have been converted to tanstack table*/}
+      {/*<DataTable*/}
+      {/*  className={styles.variantToTranscriptTable}*/}
+      {/*  columns={OLD_columns}*/}
+      {/*  data={paginatedData}*/}
+      {/*  expandRow={expandRow}*/}
+      {/*  keyField="id"*/}
+      {/*  noDataMessage="No variant effect information available"*/}
+      {/*  setTableState={setTableState}*/}
+      {/*  tableState={tableState}*/}
+      {/*  totalRows={allData.length}*/}
+      {/*/>*/}
       <AllianceInteractiveTable
         id="variant-to-transcript-table"
-        columns={newColumns}
+        columns={columns}
         data={allData}
         ExpandedRowComponent={ExpandedRow}
         fullWidth
