@@ -33,9 +33,6 @@ pretty:
 stage-ui-deploy:
 	npx aws-cdk deploy agr-ui-stage
 
-test-ui-deploy:
-	npx aws-cdk deploy agr-ui-test
-
 prod-ui-deploy:
 	npx aws-cdk deploy agr-ui-production
 
@@ -44,10 +41,6 @@ uirun:
 
 uirunstage: API_URL=https://stage.alliancegenome.org
 uirunstage:
-	@$(MAKE) --no-print-directory uirun API_URL=${API_URL}
-
-uiruntest: API_URL=https://test.alliancegenome.org
-uiruntest:
 	@$(MAKE) --no-print-directory uirun API_URL=${API_URL}
 
 docker-build-nginx:

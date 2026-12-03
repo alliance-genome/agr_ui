@@ -29,7 +29,6 @@ This repo utilizes these technologies:
      - `npm run generators`
 3. You can now run the project locally in one of the following ways:
    - `npm start`: when you have the API running locally
-   - `npm run start:test`: to connect to the test API
    - `npm run start:stage`: to connect to the stage API
    - `API_URL=[CUSTOM_URL_HERE] npm start`: for connecting to a custom API URL
 4. Navigate to `localhost:3000` (or whichever port number is displayed in the console) to view the site
@@ -60,16 +59,14 @@ make pretty
 
 ## AWS - Feature Branch Previews
 
-Provides a way to verify the story in the test environment (without merging code). Once the branch is merged into test, the branch preview is deleted.
-
-#### _GitHub_
-
-Create a pull request of your branch KANBAN-# into test (_don't merge_).
+Provides a way to verify a story on a branch preview before merging into `stage`. Once the branch is merged and deleted, the branch preview is automatically deleted.
 
 #### _AWS_
 
 Browse to https://us-east-1.console.aws.amazon.com/amplify/home?region=us-east-1#/
 
-Click on the 'agr-ui-test' View App button
+Click on the 'agr-ui-stage' View App button
 
-Look for your KANBAN-# branch and copy the url(eg: https://kanban-568.d39tao9vl33upy.amplifyapp.com/). Use this url for testing the story (send to curator), before merging code into the test branch. Once testing is complete, merge your branch into test.
+Look for your feature/SCRUM branch and copy its Amplify preview URL.
+
+Note: `stage.alliancegenome.org` is fronted by an Alliance-owned CloudFront distribution with Lambda@Edge Cognito authentication (`cdk/stage-auth-edge/index.mjs`, 90-day refresh sessions via `auth.alliancegenome.org`). Required SSM parameters in `us-east-1`: `/agr-ui-stage/edge-auth-client-id` (managed by CDK), `/agr-ui-stage/origin-verify-secret`, and `/agr-ui-stage/test-bypass-token`.
