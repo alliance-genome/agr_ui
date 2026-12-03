@@ -121,16 +121,6 @@ export class AmplifyStageStack extends cdk.Stack {
         status: amplify.RedirectStatus.REWRITE,
       },
       {
-        source: '/jbrowse',
-        target: 'https://stage-jbrowse.alliancegenome.org/jbrowse/',
-        status: amplify.RedirectStatus.REWRITE,
-      },
-      {
-        source: '/jbrowse/<*>',
-        target: 'https://stage-jbrowse.alliancegenome.org/jbrowse/<*>',
-        status: amplify.RedirectStatus.REWRITE,
-      },
-      {
         source: '/apollo',
         target: 'https://stage-apollo.alliancegenome.org/apollo/',
         status: amplify.RedirectStatus.REWRITE,
