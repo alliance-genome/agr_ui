@@ -193,6 +193,57 @@ test('Valid x-agr-test-token bypasses Cognito, strips test token and auth cookie
   assert.equal(res.headers.cookie[0].value, 'theme=dark');
 });
 
+test('Direct-origin paths are rewritten for their target and do not receive the origin verify secret', async () => {
+  const { handler } = makeHandler();
+  const cases = {
+    '/jbrowse2/': '/',
+    '/jbrowse2/static/js/main.js': '/static/js/main.js',
+    '/jbrowse/worms/jbrowse2/config.json': '/config.json',
+    '/jbrowse/worms/protein/': '/',
+    '/jbrowse/worms/jbrowse/index.html': '/jbrowse/index.html',
+    '/jbrowse/worms/jbrowse-simple/': '/jbrowse-simple/',
+    '/spell/sgd/search': '/spell/sgd/search',
+    '/spell/wb/': '/spell/wb/',
+  };
+  for (const [uri, expected] of Object.entries(cases)) {
+    const res = await handler(
+      makeEvent({
+        uri,
+        querystring: 'assembly=Mus_musculus',
+        headers: { [TEST_BYPASS_HEADER]: [{ key: 'X-Agr-Test-Token', value: TEST_BYPASS_VALUE }] },
+      })
+    );
+    assert.equal(res.uri, expected, uri);
+    assert.equal(res.querystring, 'assembly=Mus_musculus');
+    assert.equal(res.headers[ORIGIN_VERIFY_HEADER], undefined);
+    assert.equal(res.headers[TEST_BYPASS_HEADER], undefined);
+  }
+});
+
+test('Paths without a direct-origin prefix still go to Amplify unchanged', async () => {
+  const { handler } = makeHandler();
+  for (const uri of ['/jbrowse2', '/jbrowsedata/RGDJBrowse/x', '/spell/sgd', '/spell/SGD/', '/gene/RGD:3001']) {
+    const res = await handler(
+      makeEvent({ uri, headers: { [TEST_BYPASS_HEADER]: [{ key: 'X-Agr-Test-Token', value: TEST_BYPASS_VALUE }] } })
+    );
+    assert.equal(res.uri, uri);
+    assert.equal(res.headers[ORIGIN_VERIFY_HEADER][0].value, TEST_ORIGIN_VERIFY);
+  }
+});
+
+test('Direct-origin paths still require sign-in, which returns to the original path', async () => {
+  const { handler } = makeHandler();
+  const res = await handler(
+    makeEvent({ uri: '/jbrowse2/', headers: { accept: [{ key: 'Accept', value: 'text/html' }] } })
+  );
+  assert.equal(res.status, '302');
+  assert.ok(res.headers.location[0].value.startsWith(AUTHORIZE_URL));
+  const oauthCookie = res.headers['set-cookie'].map((c) => c.value).find((v) => v.startsWith(`${OAUTH_COOKIE}=`));
+  const payload = oauthCookie.slice(OAUTH_COOKIE.length + 1).split(';')[0];
+  const decoded = decodeURIComponent(payload);
+  assert.ok(decoded.includes('/jbrowse2/') || Buffer.from(decoded, 'base64url').toString().includes('/jbrowse2/'));
+});
+
 test('Invalid x-agr-test-token does not bypass authentication', async () => {
   const { handler } = makeHandler();
   const res = await handler(
