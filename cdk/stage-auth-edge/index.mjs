@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import fs from 'node:fs';
 
 export const REGION = 'us-east-1';
 export const USER_POOL_ID = 'us-east-1_d3eK6SYpI';
@@ -37,6 +38,10 @@ export const SSM_PARAMS = {
   originVerifySecret: '/agr-ui-stage/origin-verify-secret',
   testBypassToken: '/agr-ui-stage/test-bypass-token',
 };
+
+// Paths whose target is itself behind CloudFront. Each has its own behavior on the stage distribution
+// (see amplify-stage-stack.ts) that skips Amplify, because CloudFront rejects a third chained distribution.
+const DIRECT_ROUTES = JSON.parse(fs.readFileSync(new URL('./direct-routes.json', import.meta.url), 'utf8'));
 
 function logError(step, err) {
   console.error('stage-auth:', step, err?.name || 'Error', err?.message || 'unknown');
@@ -545,6 +550,11 @@ export function createEdgeAuthHandler(deps = {}) {
   function forwardToOrigin(request, originVerifySecret) {
     stripAuthCookies(request.headers);
     delete request.headers[TEST_BYPASS_HEADER];
+    const directRoute = DIRECT_ROUTES.find((route) => request.uri.startsWith(route.prefix));
+    if (directRoute) {
+      request.uri = directRoute.originPrefix + request.uri.slice(directRoute.prefix.length);
+      return request;
+    }
     request.headers[ORIGIN_VERIFY_HEADER] = [{ key: 'X-Stage-Origin-Verify', value: originVerifySecret }];
     return request;
   }

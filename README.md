@@ -69,4 +69,4 @@ Click on the 'agr-ui-stage' View App button
 
 Look for your feature/SCRUM branch and copy its Amplify preview URL.
 
-Note: `stage.alliancegenome.org` is fronted by an Alliance-owned CloudFront distribution with Lambda@Edge Cognito authentication (`cdk/stage-auth-edge/index.mjs`, 90-day refresh sessions via `auth.alliancegenome.org`). Required SSM parameters in `us-east-1`: `/agr-ui-stage/edge-auth-client-id` (managed by CDK), `/agr-ui-stage/origin-verify-secret`, and `/agr-ui-stage/test-bypass-token`.
+Note: `stage.alliancegenome.org` is fronted by an Alliance-owned CloudFront distribution with Lambda@Edge Cognito authentication (`cdk/stage-auth-edge/index.mjs`, 90-day refresh sessions via `auth.alliancegenome.org`). Required SSM parameters in `us-east-1`: `/agr-ui-stage/edge-auth-client-id` (managed by CDK), `/agr-ui-stage/origin-verify-secret`, and `/agr-ui-stage/test-bypass-token`. Rewrite targets that are themselves behind CloudFront (JBrowse 2, the WormBase viewers, SPELL) must also be listed in `cdk/stage-auth-edge/direct-routes.json`, otherwise they return 403 on stage.
