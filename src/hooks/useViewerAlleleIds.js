@@ -19,8 +19,8 @@ export function getViewerAlleleIdsUrl(geneId, tableState) {
   return `/api/gene/${geneId}/allele-viewer-ids${suffix}`;
 }
 
-export function getVisibleViewerAlleleIds(response, selectionOverride) {
-  return selectionOverride.active ? selectionOverride.alleleIds : response?.results || [];
+export function getVisibleViewerAlleleIds(response) {
+  return response?.results || [];
 }
 
 export function hasViewerContent(taxonId, hasAlleles, response) {
