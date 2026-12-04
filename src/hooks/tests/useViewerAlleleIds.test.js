@@ -60,10 +60,12 @@ describe('useViewerAlleleIds', () => {
     );
   });
 
-  test('keeps selected IDs visible while selected-row details are loading', () => {
+  test('keeps all filtered viewer IDs visible even when a variant selection override is active', () => {
     expect(getVisibleViewerAlleleIds({ results: ['MGI:1', 'MGI:2'] }, { active: true, alleleIds: ['MGI:2'] })).toEqual([
+      'MGI:1',
       'MGI:2',
     ]);
+    expect(getVisibleViewerAlleleIds(undefined)).toEqual([]);
   });
 
   test('keeps viewer mounting independent from selection details', () => {
