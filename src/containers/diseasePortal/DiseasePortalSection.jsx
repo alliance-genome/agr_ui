@@ -4,14 +4,11 @@ import EntityButton from './EntityButton.jsx';
 import { useEntityButtonCounts } from './useEntityButtonCounts.js';
 import { isRootPortal } from './portalData.js';
 
-// Hidden on every portal page pending a decision on what the count should mean
-// per portal (KANBAN-1492). Flip to true to restore the Alliance-wide pill.
-const SHOW_DISEASE_COUNT = false;
-
 const DiseasePortalSection = ({ disease }) => {
   const url = `/api/disease/${disease.doid}/`;
   const isRoot = isRootPortal(disease);
-  const diseaseCount = useEntityButtonCounts(SHOW_DISEASE_COUNT ? '/api/disease/annotated-count' : null);
+  // Alliance-wide figure, so it is only fetched (and shown) on the root portal (KANBAN-1095).
+  const diseaseCount = useEntityButtonCounts(isRoot ? '/api/disease/annotated-count' : null);
   const geneCount = useEntityButtonCounts(url + 'genes_counts');
   const alleleCount = useEntityButtonCounts(url + 'alleles_counts');
   const modelCount = useEntityButtonCounts(url + 'models_counts');
@@ -20,8 +17,15 @@ const DiseasePortalSection = ({ disease }) => {
     ? 'Disease Portals'
     : // <a href={`/disease/${disease.doid}`}>{`${disease.pageName} Portal`}</a>
       `${disease.pageName} Portal`;
-  const diseasesEntityButton = SHOW_DISEASE_COUNT ? (
-    <EntityButton id="entity-diseases" to="/search?q=&category=disease_search_result" tooltip="View all diseases">
+  // Whole-Alliance figure, shown on the root portal only (KANBAN-1095). The count is
+  // diseases with any gene, allele or model annotation, but the search it links to lists
+  // every DO term (no "annotated only" filter exists), so the tooltip says so.
+  const diseasesEntityButton = isRoot ? (
+    <EntityButton
+      id="entity-diseases"
+      to="/search?q=&category=disease_search_result"
+      tooltip="Diseases with gene, allele or model annotations. Click to browse all diseases."
+    >
       <div>{diseaseCount != null && diseaseCount.toLocaleString()}</div>
       Diseases
     </EntityButton>
