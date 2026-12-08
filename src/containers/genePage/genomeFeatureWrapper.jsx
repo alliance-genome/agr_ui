@@ -243,6 +243,8 @@ const GenomeFeatureWrapper = (props) => {
 
   const loadRequestIdRef = useRef(0);
   const gfcRef = useRef(null);
+  const allelesSelectedRef = useRef(allelesSelected);
+  allelesSelectedRef.current = allelesSelected;
 
   const shouldWaitForReleaseVersion = () => !process.env.REACT_APP_JBROWSE_AGR_RELEASE && releaseIsLoading;
 
@@ -276,6 +278,8 @@ const GenomeFeatureWrapper = (props) => {
 
       if (requestId !== loadRequestIdRef.current) return;
 
+      const latestAllelesSelected = allelesSelectedRef.current;
+
       const trackConfig = generateTrackConfig(
         fmin,
         fmax,
@@ -284,7 +288,7 @@ const GenomeFeatureWrapper = (props) => {
         displayType,
         isoformFilter,
         htpVariant,
-        allelesSelected,
+        latestAllelesSelected,
         trackData,
         variantData,
         region,
@@ -294,8 +298,8 @@ const GenomeFeatureWrapper = (props) => {
 
       gfcRef.current = new GenomeFeatureViewer(trackConfig, `#${id}`, 900, 500);
 
-      if (allelesSelected && allelesSelected.length > 0) {
-        const alleleIds = allelesSelected.map((a) => a.id);
+      if (latestAllelesSelected && latestAllelesSelected.length > 0) {
+        const alleleIds = latestAllelesSelected.map((a) => a.id);
         gfcRef.current.setSelectedAlleles(alleleIds, `#${id}`);
       }
 
