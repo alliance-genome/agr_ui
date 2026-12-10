@@ -5,7 +5,7 @@ export default {
   modulePathIgnorePatterns: ['<rootDir>/vite/'],
   testPathIgnorePatterns: ['/node_modules/', '<rootDir>/cdk/'],
   transform: {
-    '^.+\\.(js|jsx|ts|tsx)$': 'babel-jest',
+    '^.+\\.(m?js|jsx|ts|tsx)$': 'babel-jest',
     '\\.(jpg|jpeg|png|gif|webp|svg)$': 'jest-transform-stub',
   },
   moduleNameMapper: {
