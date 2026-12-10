@@ -1,0 +1,21 @@
+[
+  { "prefix": "/jbrowse2/", "originDomain": "stage.dgaayxgqoarxf.amplifyapp.com", "originPrefix": "/" },
+  { "prefix": "/jbrowse/worms/protein/", "originDomain": "staging.djgvd7iswt7yy.amplifyapp.com", "originPrefix": "/" },
+  {
+    "prefix": "/jbrowse/worms/jbrowse-simple/",
+    "originDomain": "staging.d341oo3yism9gt.amplifyapp.com",
+    "originPrefix": "/jbrowse-simple/"
+  },
+  {
+    "prefix": "/jbrowse/worms/jbrowse/",
+    "originDomain": "staging.d341oo3yism9gt.amplifyapp.com",
+    "originPrefix": "/jbrowse/"
+  },
+  {
+    "prefix": "/jbrowse/worms/jbrowse2/",
+    "originDomain": "staging.d2jjb0xowet5mr.amplifyapp.com",
+    "originPrefix": "/"
+  },
+  { "prefix": "/spell/sgd/", "originDomain": "sgd-spell.alliancegenome.org", "originPrefix": "/spell/sgd/" },
+  { "prefix": "/spell/wb/", "originDomain": "wb-spell.alliancegenome.org", "originPrefix": "/spell/wb/" }
+]

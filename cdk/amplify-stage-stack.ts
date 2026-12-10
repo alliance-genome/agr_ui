@@ -1,3 +1,4 @@
+import * as fs from 'fs';
 import * as path from 'path';
 import * as amplify from '@aws-cdk/aws-amplify-alpha';
 import * as cdk from 'aws-cdk-lib';
@@ -134,26 +135,6 @@ export class AmplifyStageStack extends cdk.Stack {
       {
         source: '/jbrowse/worms/jbrowse2/<*>',
         target: 'https://staging.d2jjb0xowet5mr.amplifyapp.com/<*>',
-        status: amplify.RedirectStatus.REWRITE,
-      },
-      {
-        source: '/jbrowse',
-        target: 'https://stage-jbrowse.alliancegenome.org/jbrowse/',
-        status: amplify.RedirectStatus.REWRITE,
-      },
-      {
-        source: '/jbrowse/<*>',
-        target: 'https://stage-jbrowse.alliancegenome.org/jbrowse/<*>',
-        status: amplify.RedirectStatus.REWRITE,
-      },
-      {
-        source: '/apollo',
-        target: 'https://stage-apollo.alliancegenome.org/apollo/',
-        status: amplify.RedirectStatus.REWRITE,
-      },
-      {
-        source: '/apollo/<*>',
-        target: 'https://stage-apollo.alliancegenome.org/apollo/<*>',
         status: amplify.RedirectStatus.REWRITE,
       },
       {
@@ -329,6 +310,72 @@ export class AmplifyStageStack extends cdk.Stack {
         status: amplify.RedirectStatus.REWRITE,
       },
 
+      {
+        source: '/spell/sgd',
+        target: 'https://stage.alliancegenome.org/spell/sgd/',
+        status: amplify.RedirectStatus.PERMANENT_REDIRECT,
+      },
+      {
+        source: '/spell/wb',
+        target: 'https://stage.alliancegenome.org/spell/wb/',
+        status: amplify.RedirectStatus.PERMANENT_REDIRECT,
+      },
+      {
+        source: '/spell/SGD',
+        target: 'https://stage.alliancegenome.org/spell/sgd/',
+        status: amplify.RedirectStatus.PERMANENT_REDIRECT,
+      },
+      {
+        source: '/spell/SGD/',
+        target: 'https://stage.alliancegenome.org/spell/sgd/',
+        status: amplify.RedirectStatus.PERMANENT_REDIRECT,
+      },
+      {
+        source: '/spell/SGD/<*>',
+        target: 'https://stage.alliancegenome.org/spell/sgd/<*>',
+        status: amplify.RedirectStatus.PERMANENT_REDIRECT,
+      },
+      {
+        source: '/spell/WB',
+        target: 'https://stage.alliancegenome.org/spell/wb/',
+        status: amplify.RedirectStatus.PERMANENT_REDIRECT,
+      },
+      {
+        source: '/spell/WB/',
+        target: 'https://stage.alliancegenome.org/spell/wb/',
+        status: amplify.RedirectStatus.PERMANENT_REDIRECT,
+      },
+      {
+        source: '/spell/WB/<*>',
+        target: 'https://stage.alliancegenome.org/spell/wb/<*>',
+        status: amplify.RedirectStatus.PERMANENT_REDIRECT,
+      },
+      {
+        source: '/spell/sgd/',
+        target: 'https://sgd-spell.alliancegenome.org/spell/sgd/',
+        status: amplify.RedirectStatus.REWRITE,
+      },
+      {
+        source: '/spell/sgd/<*>',
+        target: 'https://sgd-spell.alliancegenome.org/spell/sgd/<*>',
+        status: amplify.RedirectStatus.REWRITE,
+      },
+      {
+        source: '/spell/wb/',
+        target: 'https://wb-spell.alliancegenome.org/spell/wb/',
+        status: amplify.RedirectStatus.REWRITE,
+      },
+      {
+        source: '/spell/wb/<*>',
+        target: 'https://wb-spell.alliancegenome.org/spell/wb/<*>',
+        status: amplify.RedirectStatus.REWRITE,
+      },
+      {
+        source: '/spell/<*>',
+        target: 'https://sgd-spell.alliancegenome.org/spell/<*>',
+        status: amplify.RedirectStatus.REWRITE,
+      },
+
       { source: '/<*>', target: '/index.html', status: amplify.RedirectStatus.NOT_FOUND_REWRITE },
       { source: '</^[^.]+$/>', target: '/index.html', status: amplify.RedirectStatus.REWRITE },
     ];
@@ -440,28 +487,40 @@ export class AmplifyStageStack extends cdk.Stack {
       ALLIANCE_WILDCARD_CERT_ARN
     );
 
+    const gatedBehavior = (originDomain: string): cloudfront.BehaviorOptions => ({
+      origin: new origins.HttpOrigin(originDomain, {
+        protocolPolicy: cloudfront.OriginProtocolPolicy.HTTPS_ONLY,
+        readTimeout: cdk.Duration.seconds(60),
+      }),
+      viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+      allowedMethods: cloudfront.AllowedMethods.ALLOW_ALL,
+      cachePolicy: cloudfront.CachePolicy.CACHING_DISABLED,
+      originRequestPolicy: cloudfront.OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER,
+      edgeLambdas: [
+        {
+          functionVersion: edgeAuthFn.currentVersion,
+          eventType: cloudfront.LambdaEdgeEventType.VIEWER_REQUEST,
+        },
+      ],
+    });
+
+    // CloudFront returns 403 when a request passes through three chained distributions. Amplify is the second,
+    // so targets that are also behind CloudFront are reached directly. The matching stage_paths rules above
+    // still serve Amplify branch previews.
+    const directRoutes: { prefix: string; originDomain: string }[] = JSON.parse(
+      fs.readFileSync(path.resolve('cdk', 'stage-auth-edge', 'direct-routes.json'), 'utf8')
+    );
+
     // CloudFront distribution in front of Amplify stage branch so Cognito auth runs at the edge
     // while keeping all Amplify builds and custom rewrite rules intact.
     const stageDistribution = new cloudfront.Distribution(this, 'StageAuthDistribution', {
       comment: 'stage.alliancegenome.org Cognito-gated CloudFront fronting agr-ui-stage Amplify',
       domainNames: [STAGE_DOMAIN_NAME],
       certificate: stageCertificate,
-      defaultBehavior: {
-        origin: new origins.HttpOrigin(`${stage.branchName}.${amplifyApp.defaultDomain}`, {
-          protocolPolicy: cloudfront.OriginProtocolPolicy.HTTPS_ONLY,
-          readTimeout: cdk.Duration.seconds(60),
-        }),
-        viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
-        allowedMethods: cloudfront.AllowedMethods.ALLOW_ALL,
-        cachePolicy: cloudfront.CachePolicy.CACHING_DISABLED,
-        originRequestPolicy: cloudfront.OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER,
-        edgeLambdas: [
-          {
-            functionVersion: edgeAuthFn.currentVersion,
-            eventType: cloudfront.LambdaEdgeEventType.VIEWER_REQUEST,
-          },
-        ],
-      },
+      defaultBehavior: gatedBehavior(`${stage.branchName}.${amplifyApp.defaultDomain}`),
+      additionalBehaviors: Object.fromEntries(
+        directRoutes.map((route) => [`${route.prefix}*`, gatedBehavior(route.originDomain)])
+      ),
     });
 
     const hostedZone = route53.HostedZone.fromHostedZoneAttributes(this, 'AllianceHostedZone', {
