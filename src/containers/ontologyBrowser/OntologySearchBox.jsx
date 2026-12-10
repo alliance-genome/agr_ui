@@ -3,6 +3,11 @@ import PropTypes from 'prop-types';
 import Autosuggest from 'react-autosuggest';
 import { Modal, ModalHeader, ModalBody } from 'reactstrap';
 import fetchData from '../../lib/fetchData';
+import {
+  AUTOCOMPLETE_DEBOUNCE_MS,
+  buildAutocompleteUrl,
+  isAutocompleteQueryEligible,
+} from '../../lib/autocompleteGuard.js';
 import style from './style.module.scss';
 
 const ENDPOINT = '/api/search_autocomplete';
@@ -154,8 +159,23 @@ const OntologySearchBox = ({ onSelect, category, placeholder, curiePrefix }) => 
   const [suggestions, setSuggestions] = useState([]);
   const [modalQuery, setModalQuery] = useState(null);
   const abortRef = useRef(null);
+  const debounceTimerRef = useRef(null);
+
+  const cancelPendingFetch = () => {
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+      debounceTimerRef.current = null;
+    }
+    if (abortRef.current) {
+      abortRef.current.abort();
+      abortRef.current = null;
+    }
+  };
+
+  useEffect(() => cancelPendingFetch, []);
 
   const openModalFor = (q) => {
+    cancelPendingFetch();
     const trimmed = (q || '').trim();
     if (!trimmed) return;
     // Normalize before firing the modal search — /api/search is case-sensitive
@@ -165,6 +185,7 @@ const OntologySearchBox = ({ onSelect, category, placeholder, curiePrefix }) => 
   };
   const closeModal = () => setModalQuery(null);
   const onModalSelect = (curie) => {
+    cancelPendingFetch();
     setModalQuery(null);
     setValue('');
     setSuggestions([]);
@@ -172,39 +193,60 @@ const OntologySearchBox = ({ onSelect, category, placeholder, curiePrefix }) => 
   };
 
   const onSuggestionsFetchRequested = ({ value: q }) => {
-    if (!q || q.length < 2) {
+    cancelPendingFetch();
+    const trimmed = (q || '').trim();
+    if (trimmed.length < 2) {
       setSuggestions([]);
       return;
     }
-    if (abortRef.current) abortRef.current.abort();
-    const controller = new AbortController();
-    abortRef.current = controller;
-    const normalized = normalizeCurieQuery(q, curiePrefix);
+    const normalized = normalizeCurieQuery(trimmed, curiePrefix);
     // When the user has typed a fully-formed curie, add an instant
     // "jump to this term" row up front. `__instant` marks it as our synthetic
     // row so we can render it distinctly and drop any duplicate from the
     // backend hit list.
     const fullCurieMatch = normalized.match(FULL_CURIE);
     const instantRow = fullCurieMatch ? [{ __instant: true, curie: normalized, name: `Jump to ${normalized}` }] : [];
-    const url = `${ENDPOINT}?q=${encodeURIComponent(normalized)}&category=${category}`;
-    fetchData(url, { signal: controller.signal })
-      .then((data) => {
-        if (controller.signal.aborted) return;
-        const filtered = (data?.results || []).filter((r) => !/^obsolete/i.test(r.name || r.nameKey || ''));
-        const ranked = rankByCloseness(normalized, filtered).filter((r) => (r.curie || r.primaryKey) !== normalized);
-        setSuggestions([...instantRow, ...ranked]);
-      })
-      .catch(() => {
-        // Superseded by a newer keystroke; leave the in-flight query alone so
-        // its stale instant row does not flicker over the latest state.
-        if (controller.signal.aborted) return;
-        if (instantRow.length) setSuggestions(instantRow);
-      });
+    if (!isAutocompleteQueryEligible(normalized, { minLength: 2, category })) {
+      setSuggestions(instantRow);
+      return;
+    }
+    if (instantRow.length) {
+      setSuggestions(instantRow);
+    }
+    const url = buildAutocompleteUrl(ENDPOINT, normalized, category);
+    debounceTimerRef.current = setTimeout(() => {
+      debounceTimerRef.current = null;
+      const controller = new AbortController();
+      abortRef.current = controller;
+      fetchData(url, { signal: controller.signal })
+        .then((data) => {
+          if (controller.signal.aborted) return;
+          if (abortRef.current === controller) {
+            abortRef.current = null;
+          }
+          const filtered = (data?.results || []).filter((r) => !/^obsolete/i.test(r.name || r.nameKey || ''));
+          const ranked = rankByCloseness(normalized, filtered).filter((r) => (r.curie || r.primaryKey) !== normalized);
+          setSuggestions([...instantRow, ...ranked]);
+        })
+        .catch(() => {
+          // Superseded by a newer keystroke; leave the in-flight query alone so
+          // its stale instant row does not flicker over the latest state.
+          if (controller.signal.aborted) return;
+          if (abortRef.current === controller) {
+            abortRef.current = null;
+          }
+          setSuggestions(instantRow);
+        });
+    }, AUTOCOMPLETE_DEBOUNCE_MS);
   };
 
-  const onSuggestionsClearRequested = () => setSuggestions([]);
+  const onSuggestionsClearRequested = () => {
+    cancelPendingFetch();
+    setSuggestions([]);
+  };
 
   const onSuggestionSelected = (_e, { suggestion }) => {
+    cancelPendingFetch();
     const curie = suggestion.curie || suggestion.primaryKey;
     if (curie) onSelect(curie);
     setValue('');

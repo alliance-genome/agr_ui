@@ -136,7 +136,7 @@ const AlleleTable = ({ isLoadingGene, gene, geneId }) => {
     // This keeps the focus on the target gene instead of expanding based on distant variants
     const { fmin, fmax } = findFminFmax([geneLocation]);
 
-    const alleleIdsFiltered = getVisibleViewerAlleleIds(viewerAlleleIds.data, selectionOverride);
+    const alleleIdsFiltered = getVisibleViewerAlleleIds(viewerAlleleIds.data);
 
     /*
        Warning!
@@ -158,16 +158,7 @@ const AlleleTable = ({ isLoadingGene, gene, geneId }) => {
     };
 
     return props;
-  }, [
-    viewerAlleleIds.data,
-    alleleIdsSelected,
-    handleAllelesSelect,
-    selectionOverride,
-    gene,
-    geneLocation,
-    taxonId,
-    hasAlleles,
-  ]);
+  }, [viewerAlleleIds.data, alleleIdsSelected, handleAllelesSelect, gene, geneLocation, taxonId, hasAlleles]);
 
   const selectRow = useMemo(
     () => ({

@@ -371,4 +371,84 @@ describe('GenomeFeatureWrapper VCF Error Handling', () => {
     latestConfig = GenomeFeatureViewer.mock.calls.at(-1)[0];
     expect(latestConfig.visibleVariants).toEqual([]);
   });
+
+  test('should update selected allele highlights without reloading the viewer when visibleVariants is unchanged', async () => {
+    const visibleVariants = ['FB:FBal0002215', 'FB:FBal0383941'];
+    const { rerender } = render(
+      <GenomeFeatureWrapper {...defaultProps} allelesSelected={[]} visibleVariants={visibleVariants} />
+    );
+
+    await waitFor(() => {
+      expect(GenomeFeatureViewer).toHaveBeenCalledTimes(1);
+    });
+
+    const viewerInstance = GenomeFeatureViewer.mock.results[0].value;
+    expect(viewerInstance.setSelectedAlleles).not.toHaveBeenCalled();
+
+    rerender(
+      <GenomeFeatureWrapper
+        {...defaultProps}
+        allelesSelected={[{ id: 'FB:FBal0383941' }]}
+        visibleVariants={[...visibleVariants]}
+      />
+    );
+
+    await waitFor(() => {
+      expect(viewerInstance.setSelectedAlleles).toHaveBeenCalledWith(['FB:FBal0383941'], '#test-viewer');
+    });
+
+    expect(GenomeFeatureViewer).toHaveBeenCalledTimes(1);
+    expect(fetchTabixGffData).toHaveBeenCalledTimes(1);
+    expect(fetchTabixVcfData).toHaveBeenCalledTimes(1);
+  });
+
+  test('should preserve a newer allele selection made while a visibleVariants reload is in flight', async () => {
+    const reloadFetch = createDeferred();
+    fetchTabixGffData.mockResolvedValueOnce([]).mockImplementationOnce(() => reloadFetch.promise);
+
+    const { rerender } = render(
+      <GenomeFeatureWrapper
+        {...defaultProps}
+        allelesSelected={[]}
+        visibleVariants={['FB:FBal0002215', 'FB:FBal0383941', 'FB:FBal0383942']}
+      />
+    );
+
+    await waitFor(() => {
+      expect(GenomeFeatureViewer).toHaveBeenCalledTimes(1);
+    });
+
+    // Trigger a filter-driven reload whose fetch stays in flight
+    rerender(
+      <GenomeFeatureWrapper
+        {...defaultProps}
+        allelesSelected={[]}
+        visibleVariants={['FB:FBal0002215', 'FB:FBal0383941']}
+      />
+    );
+
+    await waitFor(() => {
+      expect(fetchTabixGffData).toHaveBeenCalledTimes(2);
+    });
+
+    // User clicks a glyph while the filter reload is still in flight
+    rerender(
+      <GenomeFeatureWrapper
+        {...defaultProps}
+        allelesSelected={[{ id: 'FB:FBal0383941' }]}
+        visibleVariants={['FB:FBal0002215', 'FB:FBal0383941']}
+      />
+    );
+
+    reloadFetch.resolve([]);
+
+    await waitFor(() => {
+      expect(GenomeFeatureViewer).toHaveBeenCalledTimes(2);
+    });
+
+    const latestConfig = GenomeFeatureViewer.mock.calls.at(-1)[0];
+    const latestViewer = GenomeFeatureViewer.mock.results.at(-1).value;
+    expect(latestConfig.initialHighlight).toEqual(['FB:FBal0383941']);
+    expect(latestViewer.setSelectedAlleles).toHaveBeenCalledWith(['FB:FBal0383941'], '#test-viewer');
+  });
 });
