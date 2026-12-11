@@ -115,12 +115,13 @@ describe('SequenceWorkbench', () => {
     await waitFor(() => {
       expect(screen.getByTestId('sequence-defline')).toHaveTextContent('>Adcy1-RD-cdna X:100-200(-)');
     });
-    expect(screen.getByText('UPPERCASE = coding (CDS) · lowercase = UTR')).toBeInTheDocument();
+    expect(screen.getByTestId('case-legend-pill')).toHaveTextContent('UPPER = CDS · lower = UTR');
 
     fireEvent.click(screen.getByRole('button', { name: 'Genomic' }));
     await waitFor(() => {
       expect(screen.getByTestId('sequence-defline')).toHaveTextContent('>Adcy1-RD-gene X:100-200(-)');
     });
+    expect(screen.getByTestId('case-legend-pill')).toHaveTextContent('UPPER = CDS · lower = UTR / intron / flank');
 
     fireEvent.click(screen.getByLabelText(/Include ±500 bp up\/downstream/i));
     await waitFor(() => {

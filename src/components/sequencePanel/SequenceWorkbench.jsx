@@ -596,6 +596,14 @@ const SequenceWorkbench = ({ refseq, start, end, gene, gffurl, fastaurl }) => {
   };
 
   const hasSequenceReady = Boolean(isBundleCurrent && !bundleLoading && !bundleError && extracted.plainSeq);
+  const caseLegendText =
+    modeParts.tab === 'cdna' && hasCDS
+      ? 'UPPER = CDS · lower = UTR'
+      : modeParts.tab === 'genomic' && hasExonOrCDS
+        ? hasCDS
+          ? 'UPPER = CDS · lower = UTR / intron / flank'
+          : 'UPPER = exons · lower = intron / flank'
+        : null;
   const hitSummary =
     matchResult.total > MAX_HIGHLIGHTED_MATCHES
       ? `${matchResult.total.toLocaleString()} hits (first ${MAX_HIGHLIGHTED_MATCHES.toLocaleString()} shown)`
@@ -720,7 +728,7 @@ const SequenceWorkbench = ({ refseq, start, end, gene, gffurl, fastaurl }) => {
         </div>
       </div>
 
-      {/* Contextual Genomic / cDNA Case Hint Bar */}
+      {/* Contextual Genomic Options Bar */}
       {modeParts.tab === 'genomic' && (
         <div className={styles.genomicSubbar}>
           <div className={styles.genomicChecks}>
@@ -744,18 +752,6 @@ const SequenceWorkbench = ({ refseq, start, end, gene, gffurl, fastaurl }) => {
               </label>
             )}
           </div>
-          {hasExonOrCDS && (
-            <span className={styles.caseHint}>
-              {hasCDS
-                ? 'UPPERCASE = coding (CDS) · lowercase = UTR / intron / flank'
-                : 'UPPERCASE = mature exons · lowercase = intron / flank'}
-            </span>
-          )}
-        </div>
-      )}
-      {modeParts.tab === 'cdna' && hasCDS && (
-        <div className={styles.genomicSubbar}>
-          <span className={styles.caseHint}>UPPERCASE = coding (CDS) · lowercase = UTR</span>
         </div>
       )}
 
@@ -865,6 +861,14 @@ const SequenceWorkbench = ({ refseq, start, end, gene, gffurl, fastaurl }) => {
               </span>
             );
           })}
+          {caseLegendText && (
+            <span className={styles.caseLegendPill} title="Base case convention" data-testid="case-legend-pill">
+              <span className={styles.caseSwatch} aria-hidden="true">
+                Aa
+              </span>
+              <span>{caseLegendText}</span>
+            </span>
+          )}
         </div>
 
         <button

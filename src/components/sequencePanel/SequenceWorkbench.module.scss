@@ -279,12 +279,6 @@ $hl-protein: #efe2f7;
   }
 }
 
-.caseHint {
-  color: #6c757d;
-  font-size: 0.76rem;
-  margin-left: auto;
-}
-
 .viewportBar {
   background: #f8f9fa;
   border-bottom: 1px solid #dee2e6;
@@ -595,6 +589,29 @@ $hl-protein: #efe2f7;
 
 .swatchProtein {
   background: $hl-protein;
+}
+
+.caseLegendPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  font-size: 0.75rem;
+  color: $primary-900;
+  padding: 0.16rem 0.52rem;
+  border-radius: 4px;
+  background: #f4f9fc;
+  border: 1px solid $primary-200;
+}
+
+.caseSwatch {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1;
+  padding: 2px 4px;
+  border-radius: 3px;
+  background: $primary-100;
+  color: $primary-800;
 }
 
 .disclosureTrigger {
