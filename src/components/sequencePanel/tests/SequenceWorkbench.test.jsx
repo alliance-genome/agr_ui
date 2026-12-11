@@ -136,7 +136,7 @@ describe('SequenceWorkbench', () => {
     });
   });
 
-  it('copies plain FASTA and raw sequence via split menu, toggles Coords, searches motifs, and toggles RefSeq note', async () => {
+  it('copies plain FASTA and raw sequence via split menu, toggles Coords, searches motifs, and shows RefSeq note', async () => {
     render(<SequenceWorkbench {...defaultProps} />);
 
     await waitFor(() => {
@@ -164,9 +164,9 @@ describe('SequenceWorkbench', () => {
     expect(screen.getByTestId('motif-search-view')).toBeInTheDocument();
     expect(coordsCheckbox).toBeDisabled();
 
-    expect(screen.queryByTestId('refseq-note-body')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /GFF \/ RefSeq note/i }));
-    expect(screen.getByTestId('refseq-note-body')).toBeInTheDocument();
+    expect(screen.getByTestId('refseq-note-body')).toHaveTextContent(
+      /GFF coordinate mapping to the reference assembly/i
+    );
   });
 
   it('adapts modes for non-coding transcripts and clears stale state if FASTA fails on transcript switch', async () => {

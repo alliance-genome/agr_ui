@@ -516,7 +516,7 @@ $hl-protein: #efe2f7;
   flex-wrap: wrap;
 }
 
-.statusBarExpanded {
+.statusBarWithFooter {
   border-radius: 0;
 }
 
@@ -600,26 +600,6 @@ $hl-protein: #efe2f7;
   color: $primary-800;
 }
 
-.disclosureTrigger {
-  appearance: none;
-  background: transparent;
-  border: none;
-  color: $primary-700;
-  font-size: 0.78rem;
-  font-weight: 600;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.38rem;
-  padding: 0.22rem 0.45rem;
-  border-radius: 4px;
-
-  &:hover {
-    background: $primary-100;
-    color: $primary-800;
-  }
-}
-
 .featureMetaGroup {
   display: inline-flex;
   align-items: center;
@@ -646,25 +626,28 @@ $hl-protein: #efe2f7;
   word-break: break-all;
 }
 
-.disclosureBody {
+.footerNote {
   background: #f4f9fc;
   border-top: 1px solid $primary-200;
   border-left: 3px solid $primary-500;
   border-radius: 0 0 6px 6px;
-  padding: 0.7rem 1rem;
-  font-size: 0.8rem;
-  line-height: 1.5;
+  padding: 0.55rem 1rem;
+  font-size: 0.78rem;
+  line-height: 1.45;
   color: #495057;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
 
   p {
-    margin: 0 0 0.35rem;
+    margin: 0;
   }
+}
 
-  p:last-child {
-    margin-bottom: 0;
-    color: #6c757d;
-    font-size: 0.77rem;
-  }
+.footerNoteIcon {
+  color: $primary-600;
+  margin-top: 0.18rem;
+  flex-shrink: 0;
 }
 
 .loadingBox {

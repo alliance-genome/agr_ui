@@ -9,7 +9,6 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faCheck,
   faChevronDown,
-  faChevronUp,
   faCircleInfo,
   faCopy,
   faDownload,
@@ -235,7 +234,6 @@ const SequenceWorkbench = ({ refseq, start, end, gene, gffurl, fastaurl, fallbac
 
   const [splitMenuOpen, setSplitMenuOpen] = useState(false);
   const [copyFeedback, setCopyFeedback] = useState(null);
-  const [noteOpen, setNoteOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [extracted, setExtracted] = useState(EMPTY_EXTRACTED);
 
@@ -761,8 +759,8 @@ const SequenceWorkbench = ({ refseq, start, end, gene, gffurl, fastaurl, fallbac
         )}
       </div>
 
-      {/* Bottom Status Bar: Active-aware Legend Pills + Collapsible RefSeq Note */}
-      <div className={`${styles.statusBar} ${noteOpen ? styles.statusBarExpanded : ''}`}>
+      {/* Bottom Status Bar: Active-aware Legend Pills */}
+      <div className={`${styles.statusBar} ${styles.statusBarWithFooter}`}>
         <div className={styles.legendGroup} aria-label="Sequence highlight legend">
           {LEGEND_ITEMS.map((item) => {
             const isActive = extracted.activeTypes.has(item.key);
@@ -786,34 +784,18 @@ const SequenceWorkbench = ({ refseq, start, end, gene, gffurl, fastaurl, fallbac
             </span>
           )}
         </div>
-
-        <button
-          type="button"
-          className={styles.disclosureTrigger}
-          aria-expanded={noteOpen}
-          onClick={() => setNoteOpen((open) => !open)}
-        >
-          <FontAwesomeIcon icon={faCircleInfo} />
-          <span>GFF / RefSeq note &amp; case guide</span>
-          <FontAwesomeIcon icon={noteOpen ? faChevronUp : faChevronDown} />
-        </button>
       </div>
 
-      {noteOpen && (
-        <div className={styles.disclosureBody} data-testid="refseq-note-body">
-          <p>
-            <strong>Reference assembly note:</strong> Transcript and protein sequences here are derived from GFF
-            coordinate mapping to the reference assembly. It is possible that this sequence differs from the transcript
-            or amino acid sequence reported in NCBI RefSeq when the transcript or protein has its own NCBI RefSeq entry
-            that differs from the genome assembly.
-          </p>
-          <p>
-            <strong>Case convention:</strong> Upper case bases for noncoding transcripts indicate mature transcript
-            sequence (i.e., spliced exons when applicable) and for coding transcripts indicate the mature
-            transcript&apos;s coding region (i.e., CDS).
-          </p>
-        </div>
-      )}
+      {/* Always-visible GFF / NCBI RefSeq derivation note */}
+      <div className={styles.footerNote} data-testid="refseq-note-body">
+        <FontAwesomeIcon icon={faCircleInfo} className={styles.footerNoteIcon} aria-hidden="true" />
+        <p>
+          <strong>Important note:</strong> Transcript and protein sequences here are derived from GFF coordinate mapping
+          to the reference assembly. It is possible that this sequence differs from the transcript or amino acid
+          sequence reported in NCBI RefSeq when the transcript or protein has its own NCBI RefSeq entry that differs
+          from the genome assembly.
+        </p>
+      </div>
     </div>
   );
 };
