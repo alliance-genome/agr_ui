@@ -18,11 +18,20 @@ import {
 } from '@fortawesome/free-solid-svg-icons';
 
 import NoData from '../noData.jsx';
+import {
+  MAX_HIGHLIGHTED_MATCHES,
+  computeSequenceStats,
+  copyHtmlWithFallback,
+  copyTextToClipboard,
+  findMatches,
+  sanitizeFilenamePart,
+  triggerFastaDownload,
+  wrapFastaSequence,
+} from './sequenceUtils';
 import styles from './SequenceWorkbench.module.scss';
 
 const UP_DOWN_BP = 500;
 const INTRON_BP = 10;
-const MAX_HIGHLIGHTED_MATCHES = 1000;
 
 const LEGEND_ITEMS = [
   { key: 'updown', label: 'Up/downstream', swatchClass: styles.swatchUpdown },
@@ -71,15 +80,6 @@ function getDefaultModeForFeature(feature) {
   return 'genomic';
 }
 
-function wrapFastaSequence(seq, width = 80) {
-  if (!seq) return '';
-  const lines = [];
-  for (let i = 0; i < seq.length; i += width) {
-    lines.push(seq.slice(i, i + width));
-  }
-  return lines.join('\n');
-}
-
 function getModeParts(mode, hasExonOrCDS) {
   if (!hasExonOrCDS) {
     return {
@@ -106,10 +106,6 @@ function resolveGenomicMode(hasExonOrCDS, flanks, collapseIntrons) {
   if (flanks) return 'gene_updownstream';
   if (collapseIntrons) return 'gene_collapsed_intron';
   return 'gene';
-}
-
-function sanitizeFilenamePart(value) {
-  return String(value || 'sequence').replace(/[^a-zA-Z0-9._-]+/g, '_');
 }
 
 async function fetchFastaBundle({ fastaurl, transcript, refseq, upDownBp }) {
@@ -171,28 +167,6 @@ function extractRenderedSequence(rootEl) {
   return { defline, plainSeq, segments, activeTypes };
 }
 
-function findMatches(seq, query, maxIntervals = MAX_HIGHLIGHTED_MATCHES) {
-  if (!seq || !query || query.length < 2) {
-    return { total: 0, intervals: [] };
-  }
-  const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const regex = new RegExp(escaped, 'gi');
-  const intervals = [];
-  let total = 0;
-  let match = regex.exec(seq);
-  while (match !== null) {
-    total += 1;
-    if (intervals.length < maxIntervals) {
-      intervals.push([match.index, match.index + match[0].length]);
-    }
-    if (match.index === regex.lastIndex) {
-      regex.lastIndex += 1;
-    }
-    match = regex.exec(seq);
-  }
-  return { total, intervals };
-}
-
 function renderSearchHighlightedSegments(segments, intervals) {
   const nodes = [];
   let offset = 0;
@@ -248,30 +222,7 @@ function renderSearchHighlightedSegments(segments, intervals) {
   return nodes;
 }
 
-async function copyTextToClipboard(text) {
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    try {
-      await navigator.clipboard.writeText(text);
-      return;
-    } catch {
-      // Fall through to legacy textarea copy
-    }
-  }
-  const textarea = document.createElement('textarea');
-  textarea.value = text;
-  textarea.setAttribute('readonly', '');
-  textarea.style.position = 'fixed';
-  textarea.style.opacity = '0';
-  document.body.appendChild(textarea);
-  textarea.select();
-  const ok = document.execCommand('copy');
-  document.body.removeChild(textarea);
-  if (!ok) {
-    throw new Error('Clipboard copy failed');
-  }
-}
-
-const SequenceWorkbench = ({ refseq, start, end, gene, gffurl, fastaurl }) => {
+const SequenceWorkbench = ({ refseq, start, end, gene, gffurl, fastaurl, fallbackContent = null }) => {
   const [transcripts, setTranscripts] = useState(null);
   const [transcriptError, setTranscriptError] = useState(null);
   const [selectedFeature, setSelectedFeature] = useState(null);
@@ -468,23 +419,7 @@ const SequenceWorkbench = ({ refseq, start, end, gene, gffurl, fastaurl }) => {
     const plainFasta = buildPlainFasta();
     if (!panelEl || !plainFasta) return;
     try {
-      if (typeof window.ClipboardItem !== 'undefined' && navigator.clipboard && navigator.clipboard.write) {
-        try {
-          const htmlBlob = new Blob([panelEl.innerHTML], { type: 'text/html' });
-          const textBlob = new Blob([plainFasta], { type: 'text/plain' });
-          await navigator.clipboard.write([
-            new window.ClipboardItem({
-              'text/html': htmlBlob,
-              'text/plain': textBlob,
-            }),
-          ]);
-          triggerCopyFeedback('Copied!');
-          return;
-        } catch {
-          // Fall back to plain FASTA copy if rich clipboard write is rejected
-        }
-      }
-      await copyTextToClipboard(plainFasta);
+      await copyHtmlWithFallback(panelEl.innerHTML, plainFasta);
       triggerCopyFeedback('Copied!');
     } catch (err) {
       console.error('SequenceWorkbench: failed to copy highlighted FASTA', err);
@@ -496,35 +431,14 @@ const SequenceWorkbench = ({ refseq, start, end, gene, gffurl, fastaurl }) => {
     if (!fasta) return;
     const transcriptName = sanitizeFilenamePart(selectedFeature?.name || selectedFeature?.uniqueId || gene);
     const modePart = sanitizeFilenamePart(mode || 'sequence');
-    const filename = `${transcriptName}_${modePart}.fa`;
-
-    const blob = new Blob([`${fasta}\n`], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = filename;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    triggerFastaDownload(fasta, `${transcriptName}_${modePart}.fa`);
   }, [buildPlainFasta, selectedFeature, gene, mode]);
 
   const modeParts = getModeParts(mode, hasExonOrCDS);
   const isProtein = mode === 'protein';
   const unit = isProtein ? 'aa' : 'bp';
 
-  const stats = useMemo(() => {
-    const raw = extracted.plainSeq || '';
-    const baseCount = raw.replace(/\./g, '').length;
-    if (!baseCount) return { length: 0, gc: null };
-    if (isProtein) return { length: baseCount, gc: null };
-    const acgt = raw.replace(/[^ACGTacgt]/g, '');
-    const gcCount = (acgt.match(/[GCgc]/g) || []).length;
-    return {
-      length: baseCount,
-      gc: acgt.length > 0 ? `${((gcCount / acgt.length) * 100).toFixed(1)}%` : null,
-    };
-  }, [extracted.plainSeq, isProtein]);
+  const stats = useMemo(() => computeSequenceStats(extracted.plainSeq, isProtein), [extracted.plainSeq, isProtein]);
 
   const trimmedQuery = searchQuery.trim();
   const deferredQuery = useDeferredValue(trimmedQuery);
@@ -539,6 +453,9 @@ const SequenceWorkbench = ({ refseq, start, end, gene, gffurl, fastaurl }) => {
   );
 
   if (transcriptError) {
+    if (fallbackContent) {
+      return fallbackContent;
+    }
     return (
       <div className={styles.errorBox} role="alert">
         Unable to load transcript sequence details for this gene.
@@ -558,7 +475,7 @@ const SequenceWorkbench = ({ refseq, start, end, gene, gffurl, fastaurl }) => {
   }
 
   if (transcripts.length === 0) {
-    return <NoData />;
+    return fallbackContent || <NoData />;
   }
 
   const handleTranscriptChange = (event) => {
@@ -908,6 +825,7 @@ SequenceWorkbench.propTypes = {
   gene: PropTypes.string.isRequired,
   gffurl: PropTypes.string.isRequired,
   fastaurl: PropTypes.string.isRequired,
+  fallbackContent: PropTypes.node,
 };
 
 export default SequenceWorkbench;

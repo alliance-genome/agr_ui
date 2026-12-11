@@ -16,6 +16,7 @@ jest.mock('../../../lib/utils', () => ({
     jBrowseGffUrlTemplate: 'https://s3.amazonaws.com/agrjbrowse/docker/{release}/MGI/mouse/GFF_MGI.sorted.gff.gz',
     jBrowsefastaurl: 'https://s3.amazonaws.com/agrjbrowse/fasta/GCF_000001635.27_GRCm39_genomic.fna.gz',
   })),
+  stripHtml: (str) => (str ? str.replace(/<\/?([a-z][a-z0-9]*)\b[^>]*>?/gi, '').trim() : ''),
 }));
 
 const mockUseRelease = jest.fn(() => ({
@@ -60,10 +61,55 @@ describe('SequencePanel', () => {
     expect(call).not.toHaveProperty('urltemplate');
   });
 
-  it('renders NoData without calling SequenceWorkbench when refseq is missing', () => {
+  it('renders NoData without calling SequenceWorkbench when refseq is missing and no DNA_sequence note exists', () => {
     render(<SequencePanel {...defaultProps} refseq={undefined} />);
 
     expect(SequenceWorkbench).not.toHaveBeenCalled();
+  });
+
+  it('renders CuratedNoteSequencePanel when refseq is missing but DNA_sequence note exists', () => {
+    const { getByTestId } = render(
+      <SequencePanel
+        {...defaultProps}
+        refseq={undefined}
+        primaryId="WB:WBsf976143"
+        gene="GLD-1 binding site"
+        featureType="binding_site"
+        dataProvider="WormBase"
+        relatedNotes={[{ noteType: { name: 'DNA_sequence' }, freeText: 'TTTTAAC' }]}
+      />
+    );
+
+    expect(SequenceWorkbench).not.toHaveBeenCalled();
+    expect(getByTestId('curated-note-sequence-panel')).toBeInTheDocument();
+  });
+
+  it('falls back to CuratedNoteSequencePanel when start/end coordinates are missing', () => {
+    const { getByTestId } = render(
+      <SequencePanel
+        {...defaultProps}
+        start={undefined}
+        end={undefined}
+        primaryId="WB:WBsf976143"
+        relatedNotes={[{ noteType: { name: 'DNA_sequence' }, freeText: 'TTTTAAC' }]}
+      />
+    );
+
+    expect(SequenceWorkbench).not.toHaveBeenCalled();
+    expect(getByTestId('curated-note-sequence-panel')).toBeInTheDocument();
+  });
+
+  it('passes curated fallbackContent to SequenceWorkbench when both refseq and DNA_sequence note exist', () => {
+    render(
+      <SequencePanel
+        {...defaultProps}
+        primaryId="WB:WBsf976143"
+        relatedNotes={[{ noteType: { name: 'DNA_sequence' }, freeText: 'TTTTAAC' }]}
+      />
+    );
+
+    const call = SequenceWorkbench.mock.calls.at(-1)[0];
+    expect(call.fallbackContent).toBeTruthy();
   });
 
   it('renders NoData without calling SequenceWorkbench when the species has no jBrowseGffUrlTemplate', () => {

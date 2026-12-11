@@ -33,6 +33,10 @@ const SequencePanelSectionHelp = () => (
       to copy color-highlighted HTML (for rich-text editors) or raw sequence without a header, or click{' '}
       <strong>Download .fa</strong> to save the FASTA file.
     </p>
+    <p>
+      For non-gene genome features without transcript models, curated feature sequences (and optional flanking
+      sequences, when provided) are displayed directly from MOD feature notes.
+    </p>
   </div>
 );
 

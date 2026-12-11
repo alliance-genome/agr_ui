@@ -620,6 +620,32 @@ $hl-protein: #efe2f7;
   }
 }
 
+.featureMetaGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.featureBadge {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.18rem 0.55rem;
+  border-radius: 4px;
+  background: $primary-100;
+  color: $primary-800;
+}
+
+.sourceNote {
+  font-size: 0.76rem;
+  color: #6c757d;
+}
+
+.curatedSequenceBody {
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
 .disclosureBody {
   background: #f4f9fc;
   border-top: 1px solid $primary-200;

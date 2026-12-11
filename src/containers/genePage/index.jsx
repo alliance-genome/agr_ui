@@ -268,6 +268,10 @@ const GenePage = () => {
               start={genomeLocation.start}
               end={genomeLocation.end}
               gene={geneSymbolText}
+              primaryId={gene.primaryExternalId}
+              featureType={gene.geneType?.name}
+              dataProvider={gene.dataProvider?.fullName || dataProviderAbbr}
+              relatedNotes={gene.relatedNotes}
               species={taxonId}
             />
           )}

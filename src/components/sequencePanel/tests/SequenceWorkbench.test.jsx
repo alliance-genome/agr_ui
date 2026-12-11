@@ -214,4 +214,25 @@ describe('SequenceWorkbench', () => {
     });
     errorSpy.mockRestore();
   });
+
+  it('renders fallbackContent when JBrowse returns no transcripts or fails', async () => {
+    fetchTranscriptsTabix.mockResolvedValueOnce([]);
+    const { unmount } = render(
+      <SequenceWorkbench {...defaultProps} fallbackContent={<div data-testid="curated-fallback">Fallback</div>} />
+    );
+    await waitFor(() => {
+      expect(screen.getByTestId('curated-fallback')).toBeInTheDocument();
+    });
+    unmount();
+
+    const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+    fetchTranscriptsTabix.mockRejectedValueOnce(new Error('tabix error'));
+    render(
+      <SequenceWorkbench {...defaultProps} fallbackContent={<div data-testid="curated-fallback">Fallback</div>} />
+    );
+    await waitFor(() => {
+      expect(screen.getByTestId('curated-fallback')).toBeInTheDocument();
+    });
+    errorSpy.mockRestore();
+  });
 });
