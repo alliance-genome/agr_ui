@@ -23,6 +23,12 @@ const SequencePanelSectionHelp = () => (
       </li>
     </ul>
     <p>
+      <strong>Base case convention:</strong> For coding transcripts, UPPERCASE bases indicate the coding region (CDS)
+      and lowercase bases indicate UTRs, introns, and up/downstream flanking sequence. For noncoding transcripts,
+      UPPERCASE bases indicate the mature transcript sequence (spliced exons when applicable) and lowercase bases
+      indicate introns and flanking sequence.
+    </p>
+    <p>
       Use <strong>Copy FASTA</strong> to copy plain FASTA text for tools like BLAST, open the dropdown arrow next to it
       to copy color-highlighted HTML (for rich-text editors) or raw sequence without a header, or click{' '}
       <strong>Download .fa</strong> to save the FASTA file.
