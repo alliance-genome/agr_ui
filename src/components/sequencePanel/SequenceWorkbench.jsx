@@ -720,7 +720,7 @@ const SequenceWorkbench = ({ refseq, start, end, gene, gffurl, fastaurl }) => {
         </div>
       </div>
 
-      {/* Contextual Genomic Options Bar */}
+      {/* Contextual Genomic / cDNA Case Hint Bar */}
       {modeParts.tab === 'genomic' && (
         <div className={styles.genomicSubbar}>
           <div className={styles.genomicChecks}>
@@ -751,6 +751,11 @@ const SequenceWorkbench = ({ refseq, start, end, gene, gffurl, fastaurl }) => {
                 : 'UPPERCASE = mature exons · lowercase = intron / flank'}
             </span>
           )}
+        </div>
+      )}
+      {modeParts.tab === 'cdna' && hasCDS && (
+        <div className={styles.genomicSubbar}>
+          <span className={styles.caseHint}>UPPERCASE = coding (CDS) · lowercase = UTR</span>
         </div>
       )}
 

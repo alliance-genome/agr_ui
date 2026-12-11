@@ -111,6 +111,12 @@ describe('SequenceWorkbench', () => {
     });
     expect(screen.getByTestId('sequence-length-badge')).toHaveTextContent('4 aa');
 
+    fireEvent.click(screen.getByRole('button', { name: 'cDNA' }));
+    await waitFor(() => {
+      expect(screen.getByTestId('sequence-defline')).toHaveTextContent('>Adcy1-RD-cdna X:100-200(-)');
+    });
+    expect(screen.getByText('UPPERCASE = coding (CDS) · lowercase = UTR')).toBeInTheDocument();
+
     fireEvent.click(screen.getByRole('button', { name: 'Genomic' }));
     await waitFor(() => {
       expect(screen.getByTestId('sequence-defline')).toHaveTextContent('>Adcy1-RD-gene X:100-200(-)');
