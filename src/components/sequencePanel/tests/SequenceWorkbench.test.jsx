@@ -123,12 +123,12 @@ describe('SequenceWorkbench', () => {
     });
     expect(screen.getByTestId('case-legend-pill')).toHaveTextContent('UPPER = CDS · lower = UTR / intron / flank');
 
-    fireEvent.click(screen.getByLabelText(/Include ±500 bp up\/downstream/i));
+    fireEvent.click(screen.getByLabelText(/±500 bp flanks/i));
     await waitFor(() => {
       expect(screen.getByTestId('sequence-defline')).toHaveTextContent('>Adcy1-RD-gene_updownstream X:100-200(-)');
     });
 
-    fireEvent.click(screen.getByLabelText(/Collapse introns to 10 bp splice junctions/i));
+    fireEvent.click(screen.getByLabelText(/Collapse introns/i));
     await waitFor(() => {
       expect(screen.getByTestId('sequence-defline')).toHaveTextContent(
         '>Adcy1-RD-gene_updownstream_collapsed_intron X:100-200(-)'

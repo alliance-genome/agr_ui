@@ -672,6 +672,32 @@ const SequenceWorkbench = ({ refseq, start, end, gene, gffurl, fastaurl }) => {
               {hasExonOrCDS ? 'Genomic' : 'Genomic (Unprocessed)'}
             </button>
           </div>
+
+          {modeParts.tab === 'genomic' && (
+            <div className={styles.genomicInline} aria-label="Genomic options">
+              <label className={styles.checkLabel} title={`Include ±${UP_DOWN_BP} bp up/downstream flanking sequence`}>
+                <input
+                  type="checkbox"
+                  checked={modeParts.flanks}
+                  onChange={(event) => handleFlanksToggle(event.target.checked)}
+                />
+                <span>±{UP_DOWN_BP} bp flanks</span>
+              </label>
+              {hasExonOrCDS && (
+                <label
+                  className={styles.checkLabel}
+                  title={`Collapse introns to ${INTRON_BP} bp at each splice junction`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={modeParts.collapseIntrons}
+                    onChange={(event) => handleCollapseIntronsToggle(event.target.checked)}
+                  />
+                  <span>Collapse introns</span>
+                </label>
+              )}
+            </div>
+          )}
         </div>
 
         <div className={styles.actionsRight}>
@@ -727,33 +753,6 @@ const SequenceWorkbench = ({ refseq, start, end, gene, gffurl, fastaurl }) => {
           </button>
         </div>
       </div>
-
-      {/* Contextual Genomic Options Bar */}
-      {modeParts.tab === 'genomic' && (
-        <div className={styles.genomicSubbar}>
-          <div className={styles.genomicChecks}>
-            <span className={styles.subbarTitle}>Genomic options:</span>
-            <label className={styles.checkLabel}>
-              <input
-                type="checkbox"
-                checked={modeParts.flanks}
-                onChange={(event) => handleFlanksToggle(event.target.checked)}
-              />
-              <span>Include ±{UP_DOWN_BP} bp up/downstream</span>
-            </label>
-            {hasExonOrCDS && (
-              <label className={styles.checkLabel}>
-                <input
-                  type="checkbox"
-                  checked={modeParts.collapseIntrons}
-                  onChange={(event) => handleCollapseIntronsToggle(event.target.checked)}
-                />
-                <span>Collapse introns to {INTRON_BP} bp splice junctions</span>
-              </label>
-            )}
-          </div>
-        </div>
-      )}
 
       {/* Sequence Viewport Header Bar */}
       <div className={styles.viewportBar}>
