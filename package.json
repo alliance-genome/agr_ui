@@ -27,6 +27,8 @@
     "@fortawesome/free-brands-svg-icons": "^6.7.2",
     "@fortawesome/free-solid-svg-icons": "^6.7.2",
     "@fortawesome/react-fontawesome": "^0.2.6",
+    "@gmod/indexedfasta": "^3.0.1",
+    "@jbrowse/core": "2.18.0",
     "@geneontology/curie-util-es5": "^1.2.4",
     "@geneontology/web-components": "^1.0.1",
     "@idotj/mastodon-embed-timeline": "^4.8.0",
@@ -41,6 +43,7 @@
     "custom-event-polyfill": "^1.0.7",
     "d3-selection": "^3.0.0",
     "events": "^3.3.0",
+    "generic-filehandle2": "^1.0.0",
     "generic-sequence-panel": "^2.0.0",
     "genomefeatures": "github:alliance-genome/genomefeatures#797ccb4a62a389d5954b8379c38d3ce95f4bdeb9",
     "html-react-parser": "^5.2.17",
@@ -135,6 +138,11 @@
     },
     "react-bootstrap": {
       "react-transition-group": "$react-transition-group"
+    },
+    "@jbrowse/core": {
+      "@mui/material": {
+        "react-transition-group": "$react-transition-group"
+      }
     },
     "generic-sequence-panel": {
       "@jbrowse/core": {

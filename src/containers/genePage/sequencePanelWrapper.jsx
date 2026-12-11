@@ -1,7 +1,7 @@
 import React from 'react';
 import PropTypes from 'prop-types';
 
-import { GenericGeneSeqPanel } from 'generic-sequence-panel';
+import SequenceWorkbench from '../../components/sequencePanel/SequenceWorkbench.jsx';
 import { getSpecies } from '../../lib/utils';
 import { Buffer } from 'buffer';
 
@@ -52,7 +52,7 @@ const SequencePanel = ({ species, gene, refseq, start, end }) => {
     refseq = 'Chr' + refseq;
   }
   return (
-    <GenericGeneSeqPanel
+    <SequenceWorkbench
       refseq={refseq}
       start={start}
       end={end}

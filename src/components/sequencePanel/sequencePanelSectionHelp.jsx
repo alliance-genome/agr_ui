@@ -4,34 +4,28 @@ const SequencePanelSectionHelp = () => (
   <div>
     <p>
       The set of genome features contributed by each MOD is used by this section to obtain the sequence of the gene and
-      a list of transcripts. When a transcript is selected, Sequence Details will highlight it according to the scheme
-      selected in the “Mode” menu. The options are:
+      a list of transcripts. Select a transcript and switch between sequence modes using the mode tabs:
     </p>
     <ul>
-      <li>gene - The genomic sequence from start to end with portions that are UTR and coding highlighted</li>
-      <li>CDS - The coding sequence of the mRNA that is the result of in silico splicing</li>
-      <li>cDNA - The CDS with UTRs added</li>
-      <li>protein - The amino acid sequence that results from the CDS in silico transcription</li>
-      <li>genomic - The stretch of sequence from start to end with no special highlighting</li>
       <li>
-        genomic +500bp up and down stream - The stretch of sequence from start to end with 500 base pairs of padding on
-        both ends
+        <strong>CDS</strong> - The coding sequence of the mRNA that is the result of in silico splicing.
       </li>
       <li>
-        gene with collapsed introns - same as gene, but the introns are compressed to 10 base pairs at the splice
-        junction and the remainder replaced with ellipses
+        <strong>Protein</strong> - The amino acid sequence that results from in silico translation of the CDS.
       </li>
-      <li>gene with 500bp up and down stream - same as “gene” but with 500bp of up and down stream sequence added</li>
       <li>
-        gene with 500bp up and down stream and collapsed introns - same as “gene with collapsed introns” but with up and
-        downstream padding added
+        <strong>cDNA</strong> - The CDS with 5&apos; and 3&apos; UTRs added.
+      </li>
+      <li>
+        <strong>Genomic</strong> - The genomic sequence from start to end with UTR, coding, and intron regions
+        highlighted. When Genomic is selected, you can optionally include ±500 bp of up/downstream flanking sequence or
+        collapse introns to 10 bp at each splice junction with ellipses.
       </li>
     </ul>
     <p>
-      After selecting the mode, you can copy either the “plain text” of the sequence (that is, without any color
-      highlighting) or copy the highlighted text with the provided buttons. The plain text option is provided for
-      copying into web forms (such as BLAST) and text editors that don’t allow formatting. The copy with highlights
-      button will allow you to paste into a “rich” text editor that will preserve the highlighting from the web page.
+      Use <strong>Copy FASTA</strong> to copy plain FASTA text for tools like BLAST, open the dropdown arrow next to it
+      to copy color-highlighted HTML (for rich-text editors) or raw sequence without a header, or click{' '}
+      <strong>Download .fa</strong> to save the FASTA file.
     </p>
   </div>
 );

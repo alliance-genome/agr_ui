@@ -2,12 +2,12 @@ import React from 'react';
 import { render } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import SequencePanel from '../sequencePanelWrapper.jsx';
-import { GenericGeneSeqPanel } from 'generic-sequence-panel';
+import SequenceWorkbench from '../../../components/sequencePanel/SequenceWorkbench.jsx';
 import { getSpecies } from '../../../lib/utils';
 
-jest.mock('generic-sequence-panel', () => ({
-  GenericGeneSeqPanel: jest.fn(() => <div data-testid="generic-gene-seq-panel" />),
-}));
+jest.mock('../../../components/sequencePanel/SequenceWorkbench.jsx', () =>
+  jest.fn(() => <div data-testid="sequence-workbench" />)
+);
 
 jest.mock('../../../lib/utils', () => ({
   getSpecies: jest.fn(() => ({
@@ -46,10 +46,10 @@ describe('SequencePanel', () => {
     });
   });
 
-  it('renders GenericGeneSeqPanel with a resolved gffurl instead of nclistbaseurl/urltemplate', () => {
+  it('renders SequenceWorkbench with a resolved gffurl instead of nclistbaseurl/urltemplate', () => {
     render(<SequencePanel {...defaultProps} />);
 
-    const call = GenericGeneSeqPanel.mock.calls.at(-1)[0];
+    const call = SequenceWorkbench.mock.calls.at(-1)[0];
     expect(call).toEqual(
       expect.objectContaining({
         gffurl: 'https://s3.amazonaws.com/agrjbrowse/docker/8.2.0/MGI/mouse/GFF_MGI.sorted.gff.gz',
@@ -60,13 +60,13 @@ describe('SequencePanel', () => {
     expect(call).not.toHaveProperty('urltemplate');
   });
 
-  it('renders NoData without calling GenericGeneSeqPanel when refseq is missing', () => {
+  it('renders NoData without calling SequenceWorkbench when refseq is missing', () => {
     render(<SequencePanel {...defaultProps} refseq={undefined} />);
 
-    expect(GenericGeneSeqPanel).not.toHaveBeenCalled();
+    expect(SequenceWorkbench).not.toHaveBeenCalled();
   });
 
-  it('renders NoData without calling GenericGeneSeqPanel when the species has no jBrowseGffUrlTemplate', () => {
+  it('renders NoData without calling SequenceWorkbench when the species has no jBrowseGffUrlTemplate', () => {
     getSpecies.mockReturnValueOnce({
       apolloName: 'SARS-CoV-2',
       jBrowseName: 'SARS-CoV-2',
@@ -75,6 +75,6 @@ describe('SequencePanel', () => {
 
     render(<SequencePanel {...defaultProps} species="NCBITaxon:2697049" />);
 
-    expect(GenericGeneSeqPanel).not.toHaveBeenCalled();
+    expect(SequenceWorkbench).not.toHaveBeenCalled();
   });
 });
