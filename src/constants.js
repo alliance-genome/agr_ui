@@ -120,14 +120,22 @@ export const NAV_MENU = [
         route: '/downloads',
       },
       {
+        label: 'AllianceMine',
+        route: '/bluegenes/alliancemine',
+        external: true,
+      },
+      {
         label: 'API',
         route: '/swagger-ui',
         external: true,
       },
       {
-        label: 'AllianceMine',
-        route: '/bluegenes/alliancemine',
-        external: true,
+        label: 'BLAST Service',
+        route: '/blastservice',
+      },
+      {
+        label: 'Disease Portal',
+        route: '/disease-portal',
       },
       {
         label: 'JBrowse 2',
@@ -135,12 +143,13 @@ export const NAV_MENU = [
         external: true,
       },
       {
-        label: 'Disease Portal',
-        route: '/disease-portal',
-      },
-      {
         label: 'Ontology Browser',
         route: '/ontology/disease',
+      },
+      {
+        label: 'Pavi',
+        route: '/pavi',
+        external: true,
       },
       {
         label: 'SimpleMine',
@@ -156,18 +165,9 @@ export const NAV_MENU = [
         route: '/textpresso',
       },
       {
-        label: 'BLAST Service',
-        route: '/blastservice',
-      },
-      {
         label: 'Tools and Prototypes',
         shortLabel: 'Tools',
         route: '/prototypes',
-      },
-      {
-        label: 'Pavi',
-        route: '/pavi',
-        external: true,
       },
     ],
   },
