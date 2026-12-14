@@ -6,6 +6,7 @@ import CuratedNoteSequencePanel from '../CuratedNoteSequencePanel.jsx';
 describe('CuratedNoteSequencePanel', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    window.localStorage.clear();
     Object.assign(navigator, {
       clipboard: {
         writeText: jest.fn().mockResolvedValue(undefined),
@@ -78,7 +79,7 @@ describe('CuratedNoteSequencePanel', () => {
     expect(screen.getByTestId('curated-sequence-body')).toHaveTextContent('ATGGCC');
   });
 
-  it('does not attach an ambiguous single flanking note when multiple DNA_sequence notes exist', () => {
+  it('does not attach flanking sequences when multiple DNA_sequence notes exist (even with equal counts)', () => {
     render(
       <CuratedNoteSequencePanel
         primaryId="WB:WBsf999999"
@@ -86,6 +87,7 @@ describe('CuratedNoteSequencePanel', () => {
           { noteType: { name: 'DNA_sequence' }, freeText: 'TTTTAAC' },
           { noteType: { name: 'DNA_sequence' }, freeText: 'GGGGCCC' },
           { noteType: { name: 'flanking_sequences' }, freeText: 'aaaa|tttt' },
+          { noteType: { name: 'flanking_sequences' }, freeText: 'cccc|gggg' },
         ]}
       />
     );
@@ -102,5 +104,31 @@ describe('CuratedNoteSequencePanel', () => {
     );
 
     expect(screen.queryByTestId('curated-note-sequence-panel')).not.toBeInTheDocument();
+  });
+
+  it('remembers Include flanking sequence preference across curated feature pages', () => {
+    const { unmount } = render(
+      <CuratedNoteSequencePanel
+        primaryId="WB:WBsf976143"
+        relatedNotes={[
+          { noteType: { name: 'DNA_sequence' }, freeText: 'TTTTAAC' },
+          { noteType: { name: 'flanking_sequences' }, freeText: 'gtacac|cagaaa' },
+        ]}
+      />
+    );
+    fireEvent.click(screen.getByLabelText(/Include flanking sequence/i));
+    unmount();
+
+    render(
+      <CuratedNoteSequencePanel
+        primaryId="WB:WBsf019184"
+        relatedNotes={[
+          { noteType: { name: 'DNA_sequence' }, freeText: 'ucuaucucaggaa' },
+          { noteType: { name: 'flanking_sequences' }, freeText: 'aaa|ttt' },
+        ]}
+      />
+    );
+    expect(screen.getByLabelText(/Include flanking sequence/i)).toBeChecked();
+    expect(screen.getByTestId('curated-sequence-body')).toHaveTextContent('aaaucuaucucaggaattt');
   });
 });

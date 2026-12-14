@@ -23,7 +23,9 @@ import {
   copyHtmlWithFallback,
   copyTextToClipboard,
   findMatches,
+  loadSequencePreferences,
   sanitizeFilenamePart,
+  saveSequencePreferences,
   triggerFastaDownload,
   wrapFastaSequence,
 } from './sequenceUtils';
@@ -79,6 +81,28 @@ function getDefaultModeForFeature(feature) {
   return 'genomic';
 }
 
+function resolvePreferredModeForFeature(feature, preferredMode) {
+  if (!preferredMode) {
+    return getDefaultModeForFeature(feature);
+  }
+  const { hasCDS, hasExonOrCDS } = getFeatureCapabilities(feature);
+  if (preferredMode === 'cds' || preferredMode === 'protein') {
+    return hasCDS ? preferredMode : getDefaultModeForFeature(feature);
+  }
+  if (preferredMode === 'cdna') {
+    return hasExonOrCDS ? 'cdna' : 'genomic';
+  }
+  if (preferredMode.startsWith('gene')) {
+    if (hasExonOrCDS) return preferredMode;
+    return preferredMode.includes('updownstream') ? 'genomic_sequence_updownstream' : 'genomic';
+  }
+  if (preferredMode === 'genomic' || preferredMode === 'genomic_sequence_updownstream') {
+    if (!hasExonOrCDS) return preferredMode;
+    return preferredMode === 'genomic_sequence_updownstream' ? 'gene_updownstream' : 'gene';
+  }
+  return getDefaultModeForFeature(feature);
+}
+
 function getModeParts(mode, hasExonOrCDS) {
   if (!hasExonOrCDS) {
     return {
@@ -107,6 +131,12 @@ function resolveGenomicMode(hasExonOrCDS, flanks, collapseIntrons) {
   return 'gene';
 }
 
+function getUncollapsedMode(mode) {
+  if (mode === 'gene_collapsed_intron') return 'gene';
+  if (mode === 'gene_updownstream_collapsed_intron') return 'gene_updownstream';
+  return mode;
+}
+
 async function fetchFastaBundle({ fastaurl, transcript, refseq, upDownBp }) {
   const indexedFasta = new BgzipIndexedFasta({
     fasta: new RemoteFile(fastaurl),
@@ -116,6 +146,7 @@ async function fetchFastaBundle({ fastaurl, transcript, refseq, upDownBp }) {
 
   const start = transcript.get('start');
   const end = transcript.get('end');
+  const expectedLength = end - start;
   const upstreamStart = Math.max(0, start - upDownBp);
   const downstreamEnd = end + upDownBp;
 
@@ -125,10 +156,16 @@ async function fetchFastaBundle({ fastaurl, transcript, refseq, upDownBp }) {
     indexedFasta.getSequence(refseq, end, downstreamEnd),
   ]);
 
+  if (typeof seq !== 'string' || seq.length !== expectedLength) {
+    throw new Error(
+      `SequenceWorkbench: missing or truncated FASTA sequence for ${refseq}:${start}-${end} (got ${seq?.length ?? 0}, expected ${expectedLength})`
+    );
+  }
+
   return {
     feature: transcript.toJSON(),
     sequence: {
-      seq: seq ?? '',
+      seq,
       upstream: upstream ?? '',
       downstream: downstream ?? '',
     },
@@ -222,11 +259,14 @@ function renderSearchHighlightedSegments(segments, intervals) {
 }
 
 const SequenceWorkbench = ({ refseq, start, end, gene, gffurl, fastaurl, fallbackContent = null }) => {
+  const [initialPrefs] = useState(loadSequencePreferences);
+  const preferredModeRef = useRef(initialPrefs.mode);
+
   const [transcripts, setTranscripts] = useState(null);
   const [transcriptError, setTranscriptError] = useState(null);
   const [selectedFeature, setSelectedFeature] = useState(null);
-  const [mode, setMode] = useState('cds');
-  const [showCoordinates, setShowCoordinates] = useState(false);
+  const [mode, setMode] = useState(initialPrefs.mode || 'cds');
+  const [showCoordinates, setShowCoordinates] = useState(Boolean(initialPrefs.showCoordinates));
 
   const [bundle, setBundle] = useState(null);
   const [bundleError, setBundleError] = useState(null);
@@ -236,13 +276,17 @@ const SequenceWorkbench = ({ refseq, start, end, gene, gffurl, fastaurl, fallbac
   const [copyFeedback, setCopyFeedback] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [extracted, setExtracted] = useState(EMPTY_EXTRACTED);
+  const [uncollapsedExtracted, setUncollapsedExtracted] = useState(EMPTY_EXTRACTED);
 
   const seqPanelRef = useRef(null);
+  const exportSeqPanelRef = useRef(null);
   const splitGroupRef = useRef(null);
   const splitCaretRef = useRef(null);
   const copyTimerRef = useRef(null);
 
   const { hasCDS, hasExonOrCDS } = useMemo(() => getFeatureCapabilities(selectedFeature), [selectedFeature]);
+  const uncollapsedMode = getUncollapsedMode(mode);
+  const isCollapsedIntron = uncollapsedMode !== mode;
 
   // Plain model object passed to JBrowseSequencePanel (avoids MST/localStorage side effects)
   const jbrowseModel = useMemo(
@@ -256,6 +300,20 @@ const SequenceWorkbench = ({ refseq, start, end, gene, gffurl, fastaurl, fallbac
       charactersPerRow: 100,
     }),
     [mode, showCoordinates]
+  );
+
+  // Uncollapsed model used strictly for full-sequence exports, stats, and motif search when introns are collapsed
+  const exportJbrowseModel = useMemo(
+    () => ({
+      mode: uncollapsedMode,
+      showCoordinates: false,
+      showCoordinatesSetting: 'none',
+      upDownBp: UP_DOWN_BP,
+      intronBp: INTRON_BP,
+      upperCaseCDS: true,
+      charactersPerRow: 100,
+    }),
+    [uncollapsedMode]
   );
 
   // Load transcripts from Tabix GFF3
@@ -283,7 +341,10 @@ const SequenceWorkbench = ({ refseq, start, end, gene, gffurl, fastaurl, fallbac
         const initialFeature = fetched[0]?.toJSON() || null;
         setSelectedFeature(initialFeature);
         if (initialFeature) {
-          setMode(getDefaultModeForFeature(initialFeature));
+          const savedPrefs = loadSequencePreferences();
+          const effectivePreferredMode = savedPrefs.mode ?? preferredModeRef.current;
+          preferredModeRef.current = effectivePreferredMode;
+          setMode(resolvePreferredModeForFeature(initialFeature, effectivePreferredMode));
         }
       } catch (err) {
         if (cancelled) return;
@@ -343,10 +404,13 @@ const SequenceWorkbench = ({ refseq, start, end, gene, gffurl, fastaurl, fallbac
   useLayoutEffect(() => {
     if (!isBundleCurrent || bundleLoading || bundleError) {
       setExtracted(EMPTY_EXTRACTED);
+      setUncollapsedExtracted(EMPTY_EXTRACTED);
       return;
     }
-    setExtracted(extractRenderedSequence(seqPanelRef.current));
-  }, [isBundleCurrent, bundleLoading, bundleError, bundle, mode, showCoordinates, selectedFeature]);
+    const visibleData = extractRenderedSequence(seqPanelRef.current);
+    setExtracted(visibleData);
+    setUncollapsedExtracted(isCollapsedIntron ? extractRenderedSequence(exportSeqPanelRef.current) : visibleData);
+  }, [isBundleCurrent, bundleLoading, bundleError, bundle, mode, isCollapsedIntron, showCoordinates, selectedFeature]);
 
   // Close split dropdown on outside click or Escape
   useEffect(() => {
@@ -382,11 +446,13 @@ const SequenceWorkbench = ({ refseq, start, end, gene, gffurl, fastaurl, fallbac
     }, 1400);
   }, []);
 
+  const exportData = isCollapsedIntron ? uncollapsedExtracted : extracted;
+
   const buildPlainFasta = useCallback(() => {
-    if (!extracted.plainSeq) return '';
-    const wrapped = wrapFastaSequence(extracted.plainSeq, 80);
-    return extracted.defline ? `${extracted.defline}\n${wrapped}` : wrapped;
-  }, [extracted.defline, extracted.plainSeq]);
+    if (!exportData.plainSeq) return '';
+    const wrapped = wrapFastaSequence(exportData.plainSeq, 80);
+    return exportData.defline ? `${exportData.defline}\n${wrapped}` : wrapped;
+  }, [exportData.defline, exportData.plainSeq]);
 
   const handleCopyPlain = useCallback(async () => {
     setSplitMenuOpen(false);
@@ -402,14 +468,14 @@ const SequenceWorkbench = ({ refseq, start, end, gene, gffurl, fastaurl, fallbac
 
   const handleCopySequenceOnly = useCallback(async () => {
     setSplitMenuOpen(false);
-    if (!extracted.plainSeq) return;
+    if (!exportData.plainSeq) return;
     try {
-      await copyTextToClipboard(extracted.plainSeq);
+      await copyTextToClipboard(exportData.plainSeq);
       triggerCopyFeedback('Copied!');
     } catch (err) {
       console.error('SequenceWorkbench: failed to copy raw sequence', err);
     }
-  }, [extracted.plainSeq, triggerCopyFeedback]);
+  }, [exportData.plainSeq, triggerCopyFeedback]);
 
   const handleCopyHighlighted = useCallback(async () => {
     setSplitMenuOpen(false);
@@ -428,26 +494,26 @@ const SequenceWorkbench = ({ refseq, start, end, gene, gffurl, fastaurl, fallbac
     const fasta = buildPlainFasta();
     if (!fasta) return;
     const transcriptName = sanitizeFilenamePart(selectedFeature?.name || selectedFeature?.uniqueId || gene);
-    const modePart = sanitizeFilenamePart(mode || 'sequence');
+    const modePart = sanitizeFilenamePart(uncollapsedMode || 'sequence');
     triggerFastaDownload(fasta, `${transcriptName}_${modePart}.fa`);
-  }, [buildPlainFasta, selectedFeature, gene, mode]);
+  }, [buildPlainFasta, selectedFeature, gene, uncollapsedMode]);
 
   const modeParts = getModeParts(mode, hasExonOrCDS);
   const isProtein = mode === 'protein';
   const unit = isProtein ? 'aa' : 'bp';
 
-  const stats = useMemo(() => computeSequenceStats(extracted.plainSeq, isProtein), [extracted.plainSeq, isProtein]);
+  const stats = useMemo(() => computeSequenceStats(exportData.plainSeq, isProtein), [exportData.plainSeq, isProtein]);
 
   const trimmedQuery = searchQuery.trim();
   const deferredQuery = useDeferredValue(trimmedQuery);
   const matchResult = useMemo(
-    () => findMatches(extracted.plainSeq, deferredQuery, MAX_HIGHLIGHTED_MATCHES),
-    [extracted.plainSeq, deferredQuery]
+    () => findMatches(exportData.plainSeq, deferredQuery, MAX_HIGHLIGHTED_MATCHES),
+    [exportData.plainSeq, deferredQuery]
   );
-  const isSearching = deferredQuery.length >= 2 && extracted.segments.length > 0;
+  const isSearching = deferredQuery.length >= 2 && exportData.segments.length > 0;
   const searchHighlightedNodes = useMemo(
-    () => (isSearching ? renderSearchHighlightedSegments(extracted.segments, matchResult.intervals) : null),
-    [isSearching, extracted.segments, matchResult.intervals]
+    () => (isSearching ? renderSearchHighlightedSegments(exportData.segments, matchResult.intervals) : null),
+    [isSearching, exportData.segments, matchResult.intervals]
   );
 
   if (transcriptError) {
@@ -476,41 +542,42 @@ const SequenceWorkbench = ({ refseq, start, end, gene, gffurl, fastaurl, fallbac
     return fallbackContent || <NoData />;
   }
 
+  const selectAndPersistMode = (nextMode) => {
+    preferredModeRef.current = nextMode;
+    setMode(nextMode);
+    saveSequencePreferences({ mode: nextMode });
+  };
+
   const handleTranscriptChange = (event) => {
     const selected = transcripts.find((t) => t.id() === event.target.value);
     if (!selected) return;
     const nextFeature = selected.toJSON();
     setSelectedFeature(nextFeature);
-    const nextCaps = getFeatureCapabilities(nextFeature);
-    // Keep current mode if valid for the new transcript, otherwise fall back to its default mode
-    if (
-      (mode === 'cds' || mode === 'protein') && !nextCaps.hasCDS
-        ? true
-        : mode === 'cdna' && !nextCaps.hasExonOrCDS
-          ? true
-          : !nextCaps.hasExonOrCDS && mode.startsWith('gene')
-    ) {
-      setMode(getDefaultModeForFeature(nextFeature));
-    }
+    setMode(resolvePreferredModeForFeature(nextFeature, preferredModeRef.current));
   };
 
   const handleTabSelect = (tabKey) => {
     if (tabKey === 'genomic') {
-      setMode(resolveGenomicMode(hasExonOrCDS, modeParts.flanks, modeParts.collapseIntrons));
+      selectAndPersistMode(resolveGenomicMode(hasExonOrCDS, modeParts.flanks, modeParts.collapseIntrons));
     } else {
-      setMode(tabKey);
+      selectAndPersistMode(tabKey);
     }
   };
 
   const handleFlanksToggle = (checked) => {
-    setMode(resolveGenomicMode(hasExonOrCDS, checked, modeParts.collapseIntrons));
+    selectAndPersistMode(resolveGenomicMode(hasExonOrCDS, checked, modeParts.collapseIntrons));
   };
 
   const handleCollapseIntronsToggle = (checked) => {
-    setMode(resolveGenomicMode(hasExonOrCDS, modeParts.flanks, checked));
+    selectAndPersistMode(resolveGenomicMode(hasExonOrCDS, modeParts.flanks, checked));
   };
 
-  const hasSequenceReady = Boolean(isBundleCurrent && !bundleLoading && !bundleError && extracted.plainSeq);
+  const handleCoordinatesToggle = (checked) => {
+    setShowCoordinates(checked);
+    saveSequencePreferences({ showCoordinates: checked });
+  };
+
+  const hasSequenceReady = Boolean(isBundleCurrent && !bundleLoading && !bundleError && exportData.plainSeq);
   const caseLegendText =
     modeParts.tab === 'cdna' && hasCDS
       ? 'UPPER = CDS · lower = UTR'
@@ -642,7 +709,11 @@ const SequenceWorkbench = ({ refseq, start, end, gene, gffurl, fastaurl, fallbac
               <div className={styles.splitMenu} role="menu">
                 <button type="button" role="menuitem" className={styles.splitMenuItem} onClick={handleCopyPlain}>
                   <strong>Copy Plain FASTA</strong>
-                  <span>For BLAST, alignment tools, and plain-text editors</span>
+                  <span>
+                    {isCollapsedIntron
+                      ? 'Full uncollapsed sequence for BLAST and text editors'
+                      : 'For BLAST, alignment tools, and plain-text editors'}
+                  </span>
                 </button>
                 <button type="button" role="menuitem" className={styles.splitMenuItem} onClick={handleCopyHighlighted}>
                   <strong>Copy Highlighted (HTML)</strong>
@@ -719,7 +790,7 @@ const SequenceWorkbench = ({ refseq, start, end, gene, gffurl, fastaurl, fallbac
               type="checkbox"
               checked={showCoordinates}
               disabled={isSearching}
-              onChange={(event) => setShowCoordinates(event.target.checked)}
+              onChange={(event) => handleCoordinatesToggle(event.target.checked)}
             />
             <span>Coords</span>
           </label>
@@ -750,6 +821,16 @@ const SequenceWorkbench = ({ refseq, start, end, gene, gffurl, fastaurl, fallbac
                 feature={bundle.feature}
               />
             </div>
+            {isCollapsedIntron && (
+              <div className={styles.jbrowseHidden} aria-hidden="true">
+                <JBrowseSequencePanel
+                  ref={exportSeqPanelRef}
+                  model={exportJbrowseModel}
+                  sequence={bundle.sequence}
+                  feature={bundle.feature}
+                />
+              </div>
+            )}
             {isSearching && (
               <div className={styles.searchOverlay} data-testid="motif-search-view">
                 {searchHighlightedNodes}
@@ -764,6 +845,7 @@ const SequenceWorkbench = ({ refseq, start, end, gene, gffurl, fastaurl, fallbac
         <div className={styles.legendGroup} aria-label="Sequence highlight legend">
           {LEGEND_ITEMS.map((item) => {
             const isActive = extracted.activeTypes.has(item.key);
+            const label = item.key === 'utr' && !hasCDS && hasExonOrCDS ? 'Exon' : item.label;
             return (
               <span
                 key={item.key}
@@ -771,7 +853,7 @@ const SequenceWorkbench = ({ refseq, start, end, gene, gffurl, fastaurl, fallbac
                 title={isActive ? 'Visible in current mode' : 'Not present in current mode'}
               >
                 <span className={`${styles.legendSwatch} ${item.swatchClass}`} />
-                <span>{item.label}</span>
+                <span>{label}</span>
               </span>
             );
           })}

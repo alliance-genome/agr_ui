@@ -1,4 +1,43 @@
 export const MAX_HIGHLIGHTED_MATCHES = 1000;
+export const SEQUENCE_PREFS_STORAGE_KEY = 'agr.sequenceDetails.preferences';
+
+const VALID_SEQUENCE_MODES = new Set([
+  'cds',
+  'protein',
+  'cdna',
+  'gene',
+  'gene_updownstream',
+  'gene_collapsed_intron',
+  'gene_updownstream_collapsed_intron',
+  'genomic',
+  'genomic_sequence_updownstream',
+]);
+
+export function loadSequencePreferences() {
+  try {
+    const raw = window.localStorage?.getItem(SEQUENCE_PREFS_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return {};
+    return {
+      mode: VALID_SEQUENCE_MODES.has(parsed.mode) ? parsed.mode : undefined,
+      showCoordinates: typeof parsed.showCoordinates === 'boolean' ? parsed.showCoordinates : undefined,
+      includeFlanks: typeof parsed.includeFlanks === 'boolean' ? parsed.includeFlanks : undefined,
+    };
+  } catch {
+    return {};
+  }
+}
+
+export function saveSequencePreferences(patch) {
+  try {
+    if (!window.localStorage) return;
+    const current = loadSequencePreferences();
+    window.localStorage.setItem(SEQUENCE_PREFS_STORAGE_KEY, JSON.stringify({ ...current, ...patch }));
+  } catch {
+    // Ignore storage errors (private mode / quota / disabled storage)
+  }
+}
 
 export function wrapFastaSequence(seq, width = 80) {
   if (!seq) return '';
@@ -17,29 +56,32 @@ export function findMatches(seq, query, maxIntervals = MAX_HIGHLIGHTED_MATCHES) 
   if (!seq || !query || query.length < 2) {
     return { total: 0, intervals: [] };
   }
-  const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const regex = new RegExp(escaped, 'gi');
+  const haystack = seq.toLowerCase();
+  const needle = query.toLowerCase();
+  const needleLen = needle.length;
   const intervals = [];
   let total = 0;
-  let match = regex.exec(seq);
-  while (match !== null) {
+  let idx = haystack.indexOf(needle, 0);
+  while (idx !== -1) {
     total += 1;
     if (intervals.length < maxIntervals) {
-      intervals.push([match.index, match.index + match[0].length]);
+      intervals.push([idx, idx + needleLen]);
     }
-    if (match.index === regex.lastIndex) {
-      regex.lastIndex += 1;
-    }
-    match = regex.exec(seq);
+    idx = haystack.indexOf(needle, idx + needleLen);
   }
   return { total, intervals };
 }
 
 export function computeSequenceStats(seq, isProtein = false) {
   const raw = seq || '';
+  if (!raw) return { length: 0, gc: null, isRna: false };
+  if (isProtein) {
+    // Exclude terminal stop codon '*' from amino-acid count while preserving rendered translation
+    const aaCount = raw.replace(/\*+$/, '').length;
+    return { length: aaCount, gc: null, isRna: false };
+  }
   const baseCount = raw.replace(/\./g, '').length;
   if (!baseCount) return { length: 0, gc: null, isRna: false };
-  if (isProtein) return { length: baseCount, gc: null, isRna: false };
   const nucs = raw.replace(/[^ACGTUacgtu]/g, '');
   const gcCount = (nucs.match(/[GCgc]/g) || []).length;
   const isRna = /[Uu]/.test(nucs) && !/[Tt]/.test(nucs);

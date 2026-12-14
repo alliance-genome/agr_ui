@@ -19,7 +19,9 @@ import {
   copyTextToClipboard,
   extractCuratedSequenceNotes,
   findMatches,
+  loadSequencePreferences,
   sanitizeFilenamePart,
+  saveSequencePreferences,
   triggerFastaDownload,
   wrapFastaSequence,
 } from './sequenceUtils';
@@ -98,7 +100,7 @@ const CuratedNoteSequencePanel = ({ primaryId, gene, featureType, dataProvider, 
   const { dnaSequences, flankingSequences } = useMemo(() => extractCuratedSequenceNotes(relatedNotes), [relatedNotes]);
 
   const [selectedIndex, setSelectedIndex] = useState(0);
-  const [includeFlanks, setIncludeFlanks] = useState(false);
+  const [includeFlanks, setIncludeFlanks] = useState(() => Boolean(loadSequencePreferences().includeFlanks));
   const [splitMenuOpen, setSplitMenuOpen] = useState(false);
   const [copyFeedback, setCopyFeedback] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -116,7 +118,7 @@ const CuratedNoteSequencePanel = ({ primaryId, gene, featureType, dataProvider, 
   // Reset local selection when entity or extracted sequence notes change
   useEffect(() => {
     setSelectedIndex(0);
-    setIncludeFlanks(false);
+    setIncludeFlanks(Boolean(loadSequencePreferences().includeFlanks));
     setSearchQuery('');
     setSplitMenuOpen(false);
     clearTimeout(copyTimerRef.current);
@@ -151,16 +153,13 @@ const CuratedNoteSequencePanel = ({ primaryId, gene, featureType, dataProvider, 
   const safeIndex = selectedIndex < dnaSequences.length ? selectedIndex : 0;
   const activeSequence = dnaSequences[safeIndex] || '';
 
-  // Pair flanking sequence only when unambiguous: 1:1 or equal counts
+  // Pair flanking sequence only when strictly unambiguous (single DNA note + single flanking note)
   const activeFlanking = useMemo(() => {
     if (dnaSequences.length === 1 && flankingSequences.length === 1) {
       return flankingSequences[0];
     }
-    if (dnaSequences.length > 1 && flankingSequences.length === dnaSequences.length) {
-      return flankingSequences[safeIndex] || null;
-    }
     return null;
-  }, [dnaSequences.length, flankingSequences, safeIndex]);
+  }, [dnaSequences.length, flankingSequences]);
 
   const hasFlanking = Boolean(activeFlanking);
   const showFlanks = hasFlanking && includeFlanks;
@@ -326,7 +325,11 @@ const CuratedNoteSequencePanel = ({ primaryId, gene, featureType, dataProvider, 
                 <input
                   type="checkbox"
                   checked={includeFlanks}
-                  onChange={(event) => setIncludeFlanks(event.target.checked)}
+                  onChange={(event) => {
+                    const checked = event.target.checked;
+                    setIncludeFlanks(checked);
+                    saveSequencePreferences({ includeFlanks: checked });
+                  }}
                 />
                 <span>Include flanking sequence</span>
               </label>
