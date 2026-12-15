@@ -376,6 +376,22 @@ export class AmplifyStageStack extends cdk.Stack {
         status: amplify.RedirectStatus.REWRITE,
       },
 
+      {
+        source: '/gene-list-explorer',
+        target: 'https://stage.alliancegenome.org/gene-list-explorer/',
+        status: amplify.RedirectStatus.PERMANENT_REDIRECT,
+      },
+      {
+        source: '/gene-list-explorer/',
+        target: 'https://sgd-spell.alliancegenome.org/gene-list-explorer/',
+        status: amplify.RedirectStatus.REWRITE,
+      },
+      {
+        source: '/gene-list-explorer/<*>',
+        target: 'https://sgd-spell.alliancegenome.org/gene-list-explorer/<*>',
+        status: amplify.RedirectStatus.REWRITE,
+      },
+
       { source: '/<*>', target: '/index.html', status: amplify.RedirectStatus.NOT_FOUND_REWRITE },
       { source: '</^[^.]+$/>', target: '/index.html', status: amplify.RedirectStatus.REWRITE },
     ];
