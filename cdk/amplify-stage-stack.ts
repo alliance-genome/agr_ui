@@ -487,10 +487,14 @@ export class AmplifyStageStack extends cdk.Stack {
       ALLIANCE_WILDCARD_CERT_ARN
     );
 
-    const gatedBehavior = (originDomain: string): cloudfront.BehaviorOptions => ({
+    const gatedBehavior = (
+      originDomain: string,
+      customHeaders?: Record<string, string>
+    ): cloudfront.BehaviorOptions => ({
       origin: new origins.HttpOrigin(originDomain, {
         protocolPolicy: cloudfront.OriginProtocolPolicy.HTTPS_ONLY,
         readTimeout: cdk.Duration.seconds(60),
+        customHeaders,
       }),
       viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
       allowedMethods: cloudfront.AllowedMethods.ALLOW_ALL,
@@ -513,11 +517,16 @@ export class AmplifyStageStack extends cdk.Stack {
 
     // CloudFront distribution in front of Amplify stage branch so Cognito auth runs at the edge
     // while keeping all Amplify builds and custom rewrite rules intact.
+    // Send X-Forwarded-Host explicitly because ALL_VIEWER_EXCEPT_HOST_HEADER replaces Host with the
+    // amplifyapp.com origin domain; otherwise Amplify proxies /api/* with X-Forwarded-Host set to the
+    // origin-gated amplifyapp.com host (breaking /api/downloads stableURL links with 403).
     const stageDistribution = new cloudfront.Distribution(this, 'StageAuthDistribution', {
       comment: 'stage.alliancegenome.org Cognito-gated CloudFront fronting agr-ui-stage Amplify',
       domainNames: [STAGE_DOMAIN_NAME],
       certificate: stageCertificate,
-      defaultBehavior: gatedBehavior(`${stage.branchName}.${amplifyApp.defaultDomain}`),
+      defaultBehavior: gatedBehavior(`${stage.branchName}.${amplifyApp.defaultDomain}`, {
+        'X-Forwarded-Host': STAGE_DOMAIN_NAME,
+      }),
       additionalBehaviors: Object.fromEntries(
         directRoutes.map((route) => [`${route.prefix}*`, gatedBehavior(route.originDomain)])
       ),
