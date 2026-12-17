@@ -23,6 +23,9 @@ export class AmplifyStageStack extends cdk.Stack {
   constructor(scope: cdk.App, id: string, props: cdk.StackProps) {
     super(scope, id, props);
 
+    cdk.Tags.of(this).add('Team', 'shared');
+    cdk.Tags.of(this).add('Project', 'stage');
+
     /*
   REWRITE					Rewrite (200).
   PERMANENT_REDIRECT	Permanent redirect (301).
