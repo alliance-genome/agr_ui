@@ -22,21 +22,19 @@ const GeneSummary = ({ gene, crossReferenceMap, gcrpCrossReference }) => {
   const modDescription = getNoteText(gene.relatedNotes, 'MOD_provided_gene_description');
 
   // Merge gcrpCrossReference into the "other" cross references, always at the top
-  // Filter to only show the subset of cross references historically displayed in the summary
+  // Show only cross references whose referenced curie has one of the summary prefixes; the
+  // displayName may carry a different prefix (e.g. RefSeq:NM_001179032.1 shown as NCBI:NM_001179032.1)
   const otherCrossRefs = (crossReferenceMap?.other || []).filter((ref) =>
-    SUMMARY_CROSS_REF_PREFIXES.some(
-      (prefix) => ref.referencedCurie?.startsWith(prefix) && ref.displayName?.startsWith(prefix)
-    )
+    SUMMARY_CROSS_REF_PREFIXES.some((prefix) => ref.referencedCurie?.startsWith(prefix))
   );
   if (gcrpCrossReference) {
     otherCrossRefs.unshift({ ...gcrpCrossReference, crossRefCompleteUrl: buildUrlFromTemplate(gcrpCrossReference) });
   }
 
   // SCRUM-6455: GeneCards, added explicitly rather than by widening SUMMARY_CROSS_REF_PREFIXES.
-  // Two reasons it cannot come through that filter: it lives on the named 'gene/genecards' page so
-  // it is absent from map.other, which holds only 'default' page entries; and the filter requires
-  // the displayName to share the curie's prefix, which is false here (HGNC:1100 / 'GeneCards').
-  // Only human genes carry one, so this is a no-op elsewhere.
+  // It cannot come through that filter: it lives on the named 'gene/genecards' page so it is absent
+  // from map.other, which holds only 'default' page entries, and its curie prefix (HGNC:) is not a
+  // summary prefix. Only human genes carry one, so this is a no-op elsewhere.
   if (crossReferenceMap?.genecards) {
     otherCrossRefs.push(crossReferenceMap.genecards);
   }
