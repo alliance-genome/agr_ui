@@ -6,6 +6,14 @@ import useDataTableQuery from '../../hooks/useDataTableQuery';
 import AnnotatedPhenotypePopupCuration from '../../components/dataTable/AnnotatedPhenotypePopupCuration.jsx';
 import { GENE_DETAILS_COLUMNS } from '../../components/dataTable/constants';
 import ProvidersCellCuration from '../../components/dataTable/ProvidersCellCuration.jsx';
+import CrossReferenceListCuration from '../../components/CrossReferenceListCuration.jsx';
+import { removeDuplicates } from '../../components/dataTable/utils.jsx';
+
+const getDiseaseContexts = (annotations) =>
+  removeDuplicates(
+    (annotations || []).map((annotation) => annotation.crossReference).filter(Boolean),
+    (crossReference) => crossReference.referencedCurie
+  );
 
 const PhenotypeTable = ({ geneId, entityType, hideSourceColumn = false }) => {
   const { data: results, ...tableProps } = useDataTableQuery(`/api/${entityType}/${geneId}/phenotypes`);
@@ -25,6 +33,14 @@ const PhenotypeTable = ({ geneId, entityType, hideSourceColumn = false }) => {
       headerStyle: { width: '120px' },
       filterable: true,
       filterName: 'termName',
+    },
+    {
+      dataField: 'diseaseContext',
+      text: 'Disease Context',
+      formatter: (_, row) => (
+        <CrossReferenceListCuration crossReferences={getDiseaseContexts(row.primaryAnnotations)} />
+      ),
+      headerStyle: { width: '120px' },
     },
     {
       dataField: 'primaryAnnotations',
