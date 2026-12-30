@@ -204,6 +204,8 @@ test('Direct-origin paths are rewritten for their target and do not receive the 
     '/jbrowse/worms/jbrowse-simple/': '/jbrowse-simple/',
     '/spell/sgd/search': '/spell/sgd/search',
     '/spell/wb/': '/spell/wb/',
+    '/gene-list-explorer/': '/gene-list-explorer/',
+    '/gene-list-explorer/sgd/': '/gene-list-explorer/sgd/',
   };
   for (const [uri, expected] of Object.entries(cases)) {
     const res = await handler(
@@ -222,7 +224,14 @@ test('Direct-origin paths are rewritten for their target and do not receive the 
 
 test('Paths without a direct-origin prefix still go to Amplify unchanged', async () => {
   const { handler } = makeHandler();
-  for (const uri of ['/jbrowse2', '/jbrowsedata/RGDJBrowse/x', '/spell/sgd', '/spell/SGD/', '/gene/RGD:3001']) {
+  for (const uri of [
+    '/jbrowse2',
+    '/jbrowsedata/RGDJBrowse/x',
+    '/spell/sgd',
+    '/spell/SGD/',
+    '/gene-list-explorer',
+    '/gene/RGD:3001',
+  ]) {
     const res = await handler(
       makeEvent({ uri, headers: { [TEST_BYPASS_HEADER]: [{ key: 'X-Agr-Test-Token', value: TEST_BYPASS_VALUE }] } })
     );
